@@ -1,0 +1,7 @@
+{
+  "name_prefix": "sweep",
+  "epochs": 0.25,
+  "ranks": [8, 16, 32],
+  "lrs": [0.0001, 0.0002],
+  "seed": 0
+}

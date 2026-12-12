@@ -1,0 +1,264 @@
+{
+  "harness": "HF transformers + PyTorch eager (sklearn for tfidf_lr), batch 1, greedy; not a serving stack (no vLLM/llama.cpp/continuous batching/KV reuse)",
+  "timed_unit": "gold row -> parsed label: prompt build, tokenization, forward/generate, decode, parse; p_yes pass excluded; no result cache",
+  "rows": {
+    "n": 100,
+    "seed": 13,
+    "n_posting": 36,
+    "n_title": 64,
+    "index_sha256": "70e887d0b398a41f3fe0e1111353e73065efca7d26f1e10aad0d0ed184f73e4e",
+    "selection": "stratified by row kind to gold's mix, then shuffled; identical for every system"
+  },
+  "warmup_calls": 5,
+  "cold_repeats": 3,
+  "warm_measured_in": "first of the cold-repeat processes",
+  "cold_start_caveat": "repeats 2 and 3 read weights from the OS page cache; repeat 1 may not",
+  "versions": {
+    "torch": "2.14.1+cu130",
+    "transformers": "5.24.1",
+    "peft": "0.22.0",
+    "bitsandbytes": "0.50.2",
+    "scikit-learn": "1.9.1"
+  },
+  "systems": {
+    "tfidf_lr": {
+      "device": "cpu",
+      "model": "sklearn TfidfVectorizer + LogisticRegression",
+      "revision": null,
+      "warm": {
+        "n": 100,
+        "p50_ms": 1.604017000317981,
+        "p95_ms": 3.209609950272352,
+        "mean_ms": 2.026686860017435,
+        "invalid_outputs": 0,
+        "by_kind": {
+          "title": {
+            "n": 64,
+            "p50_ms": 1.5491499998461222,
+            "p95_ms": 1.7059721502846512,
+            "mean_ms": 1.5690154062468764
+          },
+          "desc": {
+            "n": 36,
+            "p50_ms": 2.812894500038965,
+            "p95_ms": 3.321798500337536,
+            "mean_ms": 2.840325000053983
+          }
+        }
+      },
+      "peak_vram_allocated_gb": null,
+      "peak_vram_reserved_gb": null,
+      "cold_start": {
+        "median_s": 1.9082896259997142,
+        "min_s": 1.7204669129996546,
+        "max_s": 2.5971466139999393,
+        "definition": "load_s + first_answer_ms in a fresh process (model load, then first answer)",
+        "repeats": [
+          {
+            "import_s": 0.07851714300068124,
+            "load_s": 2.577689163999821,
+            "first_answer_ms": 19.457450000118115,
+            "cold_start_s": 2.5971466139999393,
+            "process_wall_s": 3.267936784000085
+          },
+          {
+            "import_s": 0.13386459499997727,
+            "load_s": 1.8982077859991477,
+            "first_answer_ms": 10.081840000566444,
+            "cold_start_s": 1.9082896259997142,
+            "process_wall_s": 2.434123331000592
+          },
+          {
+            "import_s": 0.07885332400019252,
+            "load_s": 1.7116213069994046,
+            "first_answer_ms": 8.845606000249973,
+            "cold_start_s": 1.7204669129996546,
+            "process_wall_s": 2.1374115799999345
+          }
+        ]
+      }
+    },
+    "modernbert": {
+      "device": "cuda",
+      "model": "answerdotai/ModernBERT-base",
+      "revision": "8949b909ec900327062f0ebf497f51aef5e6f0c8",
+      "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU",
+      "warm": {
+        "n": 100,
+        "p50_ms": 27.312383000207774,
+        "p95_ms": 33.55547520000073,
+        "mean_ms": 27.920134619907913,
+        "invalid_outputs": 0,
+        "by_kind": {
+          "title": {
+            "n": 64,
+            "p50_ms": 26.448484499724145,
+            "p95_ms": 29.23325629972169,
+            "mean_ms": 26.424471765537305
+          },
+          "desc": {
+            "n": 36,
+            "p50_ms": 30.28623999989577,
+            "p95_ms": 33.891963749965726,
+            "mean_ms": 30.57909080545566
+          }
+        }
+      },
+      "peak_vram_allocated_gb": 1.1487741470336914,
+      "peak_vram_reserved_gb": 1.15625,
+      "cold_start": {
+        "median_s": 7.3939457149999726,
+        "min_s": 7.079954851999901,
+        "max_s": 9.892665220999334,
+        "definition": "load_s + first_answer_ms in a fresh process (model load, then first answer)",
+        "repeats": [
+          {
+            "import_s": 3.1192978219996803,
+            "load_s": 8.766803848999189,
+            "first_answer_ms": 1125.861372000145,
+            "cold_start_s": 9.892665220999334,
+            "process_wall_s": 17.233642336999765
+          },
+          {
+            "import_s": 1.8072627589999684,
+            "load_s": 6.524601649000033,
+            "first_answer_ms": 869.3440659999396,
+            "cold_start_s": 7.3939457149999726,
+            "process_wall_s": 10.01968774099987
+          },
+          {
+            "import_s": 1.7358841969999048,
+            "load_s": 6.226488319000055,
+            "first_answer_ms": 853.4665329998461,
+            "cold_start_s": 7.079954851999901,
+            "process_wall_s": 9.652296441000544
+          }
+        ]
+      }
+    },
+    "lora:final-r32-lr0.0002": {
+      "device": "cuda",
+      "model": "Qwen/Qwen3-1.7B",
+      "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+      "adapter_dir": "~/fitdistill-outputs/final-r32-lr0.0002/adapter",
+      "adapter_merged": true,
+      "load_4bit": false,
+      "shots": 0,
+      "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU",
+      "warm": {
+        "n": 100,
+        "p50_ms": 488.1557445000908,
+        "p95_ms": 1575.225810050506,
+        "mean_ms": 720.084413210025,
+        "invalid_outputs": 0,
+        "by_kind": {
+          "title": {
+            "n": 64,
+            "p50_ms": 458.83545400010917,
+            "p95_ms": 589.3111738500919,
+            "mean_ms": 478.5972022656608
+          },
+          "desc": {
+            "n": 36,
+            "p50_ms": 997.9704809998111,
+            "p95_ms": 1825.478403749912,
+            "mean_ms": 1149.3950104444493
+          }
+        }
+      },
+      "peak_vram_allocated_gb": 4.074223041534424,
+      "peak_vram_reserved_gb": 4.35546875,
+      "cold_start": {
+        "median_s": 12.630433754000478,
+        "min_s": 8.817593127000691,
+        "max_s": 13.827003706000141,
+        "definition": "load_s + first_answer_ms in a fresh process (model load, then first answer)",
+        "repeats": [
+          {
+            "import_s": 1.653327867000371,
+            "load_s": 9.22542714500014,
+            "first_answer_ms": 4601.576561000002,
+            "cold_start_s": 13.827003706000141,
+            "process_wall_s": 95.27714622700023
+          },
+          {
+            "import_s": 2.9836108320005224,
+            "load_s": 10.08456475300045,
+            "first_answer_ms": 2545.869001000028,
+            "cold_start_s": 12.630433754000478,
+            "process_wall_s": 16.79407174700009
+          },
+          {
+            "import_s": 1.8086859499999264,
+            "load_s": 6.577007946000776,
+            "first_answer_ms": 2240.585180999915,
+            "cold_start_s": 8.817593127000691,
+            "process_wall_s": 11.773170712000137
+          }
+        ]
+      }
+    },
+    "shots:Qwen/Qwen3-1.7B:5": {
+      "device": "cuda",
+      "model": "Qwen/Qwen3-1.7B",
+      "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+      "adapter_dir": null,
+      "adapter_merged": false,
+      "load_4bit": false,
+      "shots": 5,
+      "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU",
+      "warm": {
+        "n": 100,
+        "p50_ms": 721.2813055002698,
+        "p95_ms": 1432.1331328001634,
+        "mean_ms": 864.6757006400006,
+        "invalid_outputs": 9,
+        "by_kind": {
+          "title": {
+            "n": 64,
+            "p50_ms": 529.6469425002215,
+            "p95_ms": 1331.4644046504782,
+            "mean_ms": 723.1218581562473
+          },
+          "desc": {
+            "n": 36,
+            "p50_ms": 1173.1482115005747,
+            "p95_ms": 1798.3142797502296,
+            "mean_ms": 1116.3269761666722
+          }
+        }
+      },
+      "peak_vram_allocated_gb": 4.074223041534424,
+      "peak_vram_reserved_gb": 4.099609375,
+      "cold_start": {
+        "median_s": 6.885883119000027,
+        "min_s": 6.863627691000147,
+        "max_s": 9.575351637000495,
+        "definition": "load_s + first_answer_ms in a fresh process (model load, then first answer)",
+        "repeats": [
+          {
+            "import_s": 1.8338164379993032,
+            "load_s": 4.308266158000151,
+            "first_answer_ms": 2555.3615329999957,
+            "cold_start_s": 6.863627691000147,
+            "process_wall_s": 104.96366321799997
+          },
+          {
+            "import_s": 2.7781655270000556,
+            "load_s": 6.84456522399978,
+            "first_answer_ms": 2730.7864130007147,
+            "cold_start_s": 9.575351637000495,
+            "process_wall_s": 15.28401485699942
+          },
+          {
+            "import_s": 1.750138915000207,
+            "load_s": 4.402083476000371,
+            "first_answer_ms": 2483.7996429996565,
+            "cold_start_s": 6.885883119000027,
+            "process_wall_s": 11.722878077000132
+          }
+        ]
+      }
+    }
+  }
+}

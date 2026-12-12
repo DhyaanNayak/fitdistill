@@ -1,0 +1,108 @@
+{
+  "run_name": "qwen3-4b-qlora-r32",
+  "args": {
+    "run_name": "qwen3-4b-qlora-r32",
+    "model": "Qwen/Qwen3-4B",
+    "load_4bit": true,
+    "time_budget_min": 160.0,
+    "save_steps": 25,
+    "resume": true,
+    "rank": 32,
+    "alpha": 64,
+    "lr": 0.0002,
+    "epochs": 1.0,
+    "max_steps": 750,
+    "train_file": "data/build/train.jsonl",
+    "valid_file": "data/build/valid.jsonl",
+    "eval_rows": 200,
+    "val_rows": 0,
+    "no_synthetic": false,
+    "group_by_length": true,
+    "seed": 0,
+    "batch": 2,
+    "grad_accum": 8,
+    "max_length": 2048
+  },
+  "model": "Qwen/Qwen3-4B",
+  "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+  "build_version": "build-v4",
+  "manifest_train_sha256": "cf665041c10a66d05aa3785bb81bab1ad5401a8fe4ca6591b2fddcb814d5eca8",
+  "train_file_sha256": "cf665041c10a66d05aa3785bb81bab1ad5401a8fe4ca6591b2fddcb814d5eca8",
+  "train_rows": 16407,
+  "train_dataset_tokens": 7254133,
+  "eval_rows": 200,
+  "steps": 456,
+  "steps_per_epoch": 1026,
+  "planned_steps": 750,
+  "epoch_fraction_trained": 0.4444444444444444,
+  "stopped_by": "time_budget",
+  "resumed_from": null,
+  "train_seconds": 9386.8,
+  "eval_seconds": 247.3,
+  "train_tokens_seen": 3274734,
+  "train_tokens_per_s": 348.9,
+  "peak_vram_allocated_gb": 4.21,
+  "peak_vram_reserved_gb": 4.78,
+  "train_loss": 0.09346238667504829,
+  "train_loss_curve": [
+    [
+      37,
+      0.3485320323222392
+    ],
+    [
+      74,
+      0.09536634909140097
+    ],
+    [
+      111,
+      0.12979534510019664
+    ],
+    [
+      148,
+      0.1080344818733834
+    ],
+    [
+      185,
+      0.08133744549106907
+    ],
+    [
+      222,
+      0.068447512549323
+    ],
+    [
+      259,
+      0.08099357501880543
+    ],
+    [
+      296,
+      0.06257339425989099
+    ],
+    [
+      333,
+      0.07913107485384555
+    ],
+    [
+      370,
+      0.035127887854704984
+    ],
+    [
+      407,
+      0.02811259192389411
+    ],
+    [
+      444,
+      0.02468162775039673
+    ]
+  ],
+  "eval_losses": [
+    [
+      187,
+      0.45310673117637634
+    ],
+    [
+      374,
+      0.052098821848630905
+    ]
+  ],
+  "adapter_dir": "~/fitdistill-outputs/qwen3-4b-qlora-r32/adapter"
+}

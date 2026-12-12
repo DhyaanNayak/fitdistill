@@ -1,0 +1,216 @@
+{
+  "run_name": "sweep-r32-lr0.0002",
+  "args": {
+    "run_name": "sweep-r32-lr0.0002",
+    "rank": 32,
+    "alpha": 64,
+    "lr": 0.0002,
+    "epochs": 0.25,
+    "max_steps": -1,
+    "train_file": "data/build/train.jsonl",
+    "valid_file": "data/build/valid.jsonl",
+    "eval_rows": 400,
+    "val_rows": 600,
+    "no_synthetic": false,
+    "group_by_length": true,
+    "seed": 0,
+    "batch": 2,
+    "grad_accum": 8,
+    "max_length": 2048
+  },
+  "model": "Qwen/Qwen3-1.7B",
+  "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "build_version": "build-v4",
+  "manifest_train_sha256": "cf665041c10a66d05aa3785bb81bab1ad5401a8fe4ca6591b2fddcb814d5eca8",
+  "train_file_sha256": "cf665041c10a66d05aa3785bb81bab1ad5401a8fe4ca6591b2fddcb814d5eca8",
+  "train_rows": 16407,
+  "train_dataset_tokens": 7254133,
+  "eval_rows": 400,
+  "steps": 257,
+  "steps_per_epoch": 1026,
+  "train_seconds": 1470.5,
+  "eval_seconds": 256.3,
+  "train_tokens_seen": 1893915,
+  "train_tokens_per_s": 1288.0,
+  "peak_vram_allocated_gb": 4.56,
+  "peak_vram_reserved_gb": 4.97,
+  "train_loss": 0.15283912466657765,
+  "train_loss_curve": [
+    [
+      12,
+      0.9059604008992513
+    ],
+    [
+      24,
+      0.21131877104441324
+    ],
+    [
+      36,
+      0.10799177487691243
+    ],
+    [
+      48,
+      0.06302969654401143
+    ],
+    [
+      60,
+      0.16872123877207437
+    ],
+    [
+      72,
+      0.09268705050150554
+    ],
+    [
+      84,
+      0.1855203111966451
+    ],
+    [
+      96,
+      0.06320119897524516
+    ],
+    [
+      108,
+      0.12474530935287476
+    ],
+    [
+      120,
+      0.10807095964749654
+    ],
+    [
+      132,
+      0.11211409171422322
+    ],
+    [
+      144,
+      0.0389108806848526
+    ],
+    [
+      156,
+      0.2167280912399292
+    ],
+    [
+      168,
+      0.06192006667455038
+    ],
+    [
+      180,
+      0.12248730659484863
+    ],
+    [
+      192,
+      0.037403409679730736
+    ],
+    [
+      204,
+      0.23299054304758707
+    ],
+    [
+      216,
+      0.19295851389567056
+    ],
+    [
+      228,
+      0.07065577805042267
+    ],
+    [
+      240,
+      0.07652076085408528
+    ],
+    [
+      252,
+      0.05678735673427582
+    ]
+  ],
+  "eval_losses": [
+    [
+      64,
+      0.38384631276130676
+    ],
+    [
+      128,
+      0.4510987401008606
+    ],
+    [
+      192,
+      0.5158702731132507
+    ],
+    [
+      256,
+      0.07877808064222336
+    ],
+    [
+      257,
+      0.0786585882306099
+    ]
+  ],
+  "adapter_dir": "~/fitdistill-outputs/sweep-r32-lr0.0002/adapter",
+  "val": {
+    "rows": 600,
+    "invalid_count": 14,
+    "invalid_rate": 0.023333333333333334,
+    "fit": {
+      "AI Engineer": {
+        "precision": 0.9821428571428571,
+        "recall": 0.9166666666666666,
+        "f1": 0.9482758620689654,
+        "support": 60,
+        "predicted": 56,
+        "rows": 326
+      },
+      "GTM Engineer": {
+        "precision": 0.8571428571428571,
+        "recall": 0.35294117647058826,
+        "f1": 0.5,
+        "support": 17,
+        "predicted": 7,
+        "rows": 274
+      }
+    },
+    "reason_macro_f1": 0.5187151975464478,
+    "posting_rows": 348,
+    "eligibility_macro_f1": 0.7261243547730729,
+    "eligibility_by_class": {
+      "uk_sponsorship": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 6,
+        "predicted": 6
+      },
+      "remote_global": {
+        "precision": 0.6666666666666666,
+        "recall": 0.4,
+        "f1": 0.5,
+        "support": 10,
+        "predicted": 6
+      },
+      "intl_sponsor_or_relocation": {
+        "precision": 1.0,
+        "recall": 0.25,
+        "f1": 0.4,
+        "support": 20,
+        "predicted": 5
+      },
+      "not_eligible": {
+        "precision": 0.973404255319149,
+        "recall": 0.8883495145631068,
+        "f1": 0.9289340101522842,
+        "support": 206,
+        "predicted": 188
+      },
+      "unknown": {
+        "precision": 0.7251908396946565,
+        "recall": 0.8962264150943396,
+        "f1": 0.80168776371308,
+        "support": 106,
+        "predicted": 131
+      }
+    },
+    "rows_per_s": 2.3594554408090436,
+    "gen_seconds": 254.2959657649917,
+    "max_new_tokens": 96,
+    "batch": 8,
+    "peak_vram_infer_gb": 5.546770095825195,
+    "valid_file": "data/build/valid.jsonl"
+  }
+}

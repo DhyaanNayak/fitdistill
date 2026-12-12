@@ -1,0 +1,15 @@
+# Private data never enters git. Only data/README.md and data/MANIFEST.json are tracked.
+data/*
+!data/README.md
+!data/MANIFEST.json
+# models, adapters, caches
+outputs/
+*.safetensors
+*.gguf
+.venv/
+__pycache__/
+*.pyc
+.env
+
+# per-row predictions carry evidence quotes from private job descriptions
+results/preds/

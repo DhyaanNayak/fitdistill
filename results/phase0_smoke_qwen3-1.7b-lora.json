@@ -1,0 +1,7 @@
+{
+  "tag": "qwen3-1.7b-lora",
+  "peak_vram_infer_gb": 3.31,
+  "decode_tokens_per_s_b1_hf_peft": 12.9,
+  "probe_output": "{\"fit\":\"yes\",\"reason\":\"role_match\"}",
+  "probe_json_valid": true
+}

@@ -1,0 +1,30 @@
+{
+  "input": {
+    "manifest_sha256": "1e0d2978955f55476f26bb0a6f90bfb17e2f5797de3582085a069a48285ee6cd",
+    "repo_commit": "daf51f7"
+  },
+  "build_version": "build-v4",
+  "format_version": "fmt-v1",
+  "files": {
+    "gold.jsonl": {
+      "rows": 1200,
+      "sha256": "5a3268345aed2feae9f6e1ded16097354095d8825bca25b483f83c73dc2ef045"
+    },
+    "items.jsonl": {
+      "rows": 18523,
+      "sha256": "36ff683243f89b2165c3d5e823adcf8b8342508b40e5c710cdea0be8a3caad16"
+    },
+    "test_silver.jsonl": {
+      "rows": 5212,
+      "sha256": "05508d8f74ccc006011373aea29f04e10879c6281f02433d8676839251f43ded"
+    },
+    "train.jsonl": {
+      "rows": 16407,
+      "sha256": "cf665041c10a66d05aa3785bb81bab1ad5401a8fe4ca6591b2fddcb814d5eca8"
+    },
+    "valid.jsonl": {
+      "rows": 3372,
+      "sha256": "4d688909e9fa053c783dcf60223e2a6fd50a772c1f5f5357ca19168ea3d9f9f8"
+    }
+  }
+}

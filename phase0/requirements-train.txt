@@ -1,0 +1,12 @@
+# Unpinned on purpose for the first Phase 0 run; phase0/check_env.py writes the resolved versions to
+# results/phase0_env.json, and the working set is then pinned here.
+transformers
+peft
+trl
+datasets
+accelerate
+bitsandbytes
+matplotlib
+pytest
+scikit-learn
+anthropic

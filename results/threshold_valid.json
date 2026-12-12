@@ -1,0 +1,238 @@
+{
+  "recall_target": 0.95,
+  "bootstrap": {
+    "n": 1000,
+    "seed": 13,
+    "unit": "meta.group, threshold held fixed"
+  },
+  "valid": {
+    "file": "data/build/valid.jsonl",
+    "rows": 3372,
+    "label_source": "silver (Claude Haiku)",
+    "positives": {
+      "AI Engineer": 60,
+      "GTM Engineer": 17
+    }
+  },
+  "gold": {
+    "rows": 1200,
+    "label_source": "gold (Claude-model labels)",
+    "positives": {
+      "AI Engineer": 151,
+      "GTM Engineer": 42
+    }
+  },
+  "notes": [
+    "Threshold = highest p_yes with recall >= 0.95 on valid per target (predict yes iff p >= t), applied unchanged to gold.",
+    "Valid labels are silver (Haiku); gold labels are a Claude model's. Both share a model family, so agreement may flatter the result.",
+    "With few valid positives the 0.95 recall target forces recall 1.0 on valid (n positives x 0.95 rounds up to all of them), so the threshold sits at the lowest-scoring valid positive and is noisy.",
+    "Bootstrap CIs resample gold groups with the threshold fixed; they exclude the variance of choosing the threshold on valid.",
+    "Valid also tuned tfidf_lr (C), early-stopped modernbert and selected the LoRA hyperparameters, so it is not independent of the systems."
+  ],
+  "systems": {
+    "tfidf_lr": {
+      "AI Engineer": {
+        "threshold": 0.7999946532088161,
+        "valid": {
+          "precision": 0.890625,
+          "recall": 0.95,
+          "positives": 60
+        },
+        "gold": {
+          "precision": 0.9215686274509803,
+          "recall": 0.9337748344370861,
+          "predicted_yes": 153,
+          "true_positives": 141,
+          "positives": 151,
+          "ci95": {
+            "precision": [
+              0.8739937125396638,
+              0.9602778859888327
+            ],
+            "precision_undefined_draws": 0,
+            "recall": [
+              0.8928511505273251,
+              0.9716312056737588
+            ],
+            "recall_undefined_draws": 0
+          }
+        },
+        "gold_selected_for_comparison": {
+          "threshold": 0.7559483859947902,
+          "precision": 0.9171974522292994,
+          "recall": 0.9536423841059603,
+          "positives": 151
+        }
+      },
+      "GTM Engineer": {
+        "threshold": 0.0004490516123468346,
+        "valid": {
+          "precision": 0.025796661608497723,
+          "recall": 1.0,
+          "positives": 17
+        },
+        "gold": {
+          "precision": 0.11849710982658959,
+          "recall": 0.9761904761904762,
+          "predicted_yes": 346,
+          "true_positives": 41,
+          "positives": 42,
+          "ci95": {
+            "precision": [
+              0.0826190476190476,
+              0.159300698368696
+            ],
+            "precision_undefined_draws": 0,
+            "recall": [
+              0.9230769230769231,
+              1.0
+            ],
+            "recall_undefined_draws": 0
+          }
+        },
+        "gold_selected_for_comparison": {
+          "threshold": 0.003162219540077586,
+          "precision": 0.2127659574468085,
+          "recall": 0.9523809523809523,
+          "positives": 42
+        }
+      }
+    },
+    "modernbert": {
+      "AI Engineer": {
+        "threshold": 0.9759464263916016,
+        "valid": {
+          "precision": 0.9827586206896551,
+          "recall": 0.95,
+          "positives": 60
+        },
+        "gold": {
+          "precision": 0.992,
+          "recall": 0.8211920529801324,
+          "predicted_yes": 125,
+          "true_positives": 124,
+          "positives": 151,
+          "ci95": {
+            "precision": [
+              0.9720263381478335,
+              1.0
+            ],
+            "precision_undefined_draws": 0,
+            "recall": [
+              0.7569397522522522,
+              0.8843537414965986
+            ],
+            "recall_undefined_draws": 0
+          }
+        },
+        "gold_selected_for_comparison": {
+          "threshold": 0.01678549125790596,
+          "precision": 0.8470588235294118,
+          "recall": 0.9536423841059603,
+          "positives": 151
+        }
+      },
+      "GTM Engineer": {
+        "threshold": 4.832564445678145e-05,
+        "valid": {
+          "precision": 0.0272,
+          "recall": 1.0,
+          "positives": 17
+        },
+        "gold": {
+          "precision": 0.125,
+          "recall": 1.0,
+          "predicted_yes": 336,
+          "true_positives": 42,
+          "positives": 42,
+          "ci95": {
+            "precision": [
+              0.08898960959229045,
+              0.16562638683431952
+            ],
+            "precision_undefined_draws": 0,
+            "recall": [
+              1.0,
+              1.0
+            ],
+            "recall_undefined_draws": 0
+          }
+        },
+        "gold_selected_for_comparison": {
+          "threshold": 0.0004305570910219103,
+          "precision": 0.5194805194805194,
+          "recall": 0.9523809523809523,
+          "positives": 42
+        }
+      }
+    },
+    "qwen3-1.7b-lora-final-r32-lr0.0002": {
+      "AI Engineer": {
+        "threshold": 0.8807970285415649,
+        "valid": {
+          "precision": 0.9827586206896551,
+          "recall": 0.95,
+          "positives": 60
+        },
+        "gold": {
+          "precision": 1.0,
+          "recall": 0.7350993377483444,
+          "predicted_yes": 111,
+          "true_positives": 111,
+          "positives": 151,
+          "ci95": {
+            "precision": [
+              1.0,
+              1.0
+            ],
+            "precision_undefined_draws": 0,
+            "recall": [
+              0.6589124487004103,
+              0.8042207792207792
+            ],
+            "recall_undefined_draws": 0
+          }
+        },
+        "gold_selected_for_comparison": {
+          "threshold": 0.08509904146194458,
+          "precision": 0.8470588235294118,
+          "recall": 0.9536423841059603,
+          "positives": 151
+        }
+      },
+      "GTM Engineer": {
+        "threshold": 0.002182716503739357,
+        "valid": {
+          "precision": 0.056291390728476824,
+          "recall": 1.0,
+          "positives": 17
+        },
+        "gold": {
+          "precision": 0.17647058823529413,
+          "recall": 1.0,
+          "predicted_yes": 238,
+          "true_positives": 42,
+          "positives": 42,
+          "ci95": {
+            "precision": [
+              0.12783735880797883,
+              0.2283490021721423
+            ],
+            "precision_undefined_draws": 0,
+            "recall": [
+              1.0,
+              1.0
+            ],
+            "recall_undefined_draws": 0
+          }
+        },
+        "gold_selected_for_comparison": {
+          "threshold": 0.01590639166533947,
+          "precision": 0.547945205479452,
+          "recall": 0.9523809523809523,
+          "positives": 42
+        }
+      }
+    }
+  }
+}
