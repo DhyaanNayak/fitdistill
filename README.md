@@ -25,6 +25,18 @@ I filter job postings for two roles (AI Engineer, GTM Engineer) and need visa sp
 
 Cells are point estimates with 95% bootstrap CIs that resample leakage groups. I claim a difference only when the CIs do not overlap; most differences between local models do not clear that bar. p50 is warm latency per row. Local rows come from one harness (`eval/latency.py`: HF transformers, batch 1, the same 100 gold rows); seed 1 and the 4B model were not run in it. † API round-trip p50 from each system's own run (concurrency 4), not the same harness. ‡ CPU timing of `title_fits` alone, batch 1. Untrained Qwen3-0.6B and 1.7B, zero-shot and 5-shot, are not in the table: strict parsing gives an invalid-output rate of 1.000 for three of the four, and lenient parsing does not rescue them (REPORT.md has the rows). Full results, caveats and threats to validity are in [`REPORT.md`](REPORT.md); the error analysis is in [`docs/error-analysis.md`](docs/error-analysis.md); the story is in [`docs/blog-post.md`](docs/blog-post.md).
 
+![Fit F1 with 95% bootstrap confidence intervals for nine systems, AI fit on the left and GTM fit on the right. On AI fit every system scores 0.83 to 0.94 and the intervals overlap, except that R (0.827) sits below TF-IDF (0.938). On GTM fit the trained local models score 0.822 to 0.914 with overlapping intervals, R scores 0.686, Claude Haiku without the rubric 0.329, Claude Sonnet 0.522 and Claude Haiku with the rubric 0.785.](results/plots/readme/fit_f1.png)
+
+*Fit F1 per system, 95% group-bootstrap CIs. Gold labels come from a Claude model. R is probably biased upward (the CRM titles were pre-filtered by the rule). Untrained Qwen zero-shot and 5-shot systems are left out (invalid outputs).*
+
+![GTM-fit F1 against p50 latency per row on a log axis. R scores 0.686 at 0.03 ms, TF-IDF 0.892 at 1.6 ms, ModernBERT 0.914 at 27.3 ms and the Qwen3-1.7B LoRA 0.822 at 488.2 ms, all measured in one harness. Claude Haiku with the rubric scores 0.785 at 891.8 ms, Sonnet 0.522 at 1,428.3 ms and Haiku without the rubric 0.329 at 856.2 ms, as API round trips.](results/plots/readme/quality_vs_latency.png)
+
+*GTM-fit F1 against p50 latency. Filled markers: local timings from one harness (HF transformers, batch 1; R is CPU timing of the title rule alone). Hollow markers: Claude API round trips from each system's own run, a different harness. Seed 1 and the 4B model were not run in the harness.*
+
+![Eligibility macro-F1 with 95% bootstrap confidence intervals for eight systems. TF-IDF scores 0.381, ModernBERT 0.831, the two identical Qwen3-1.7B LoRA runs 0.815 and 0.925, Qwen3-4B 0.688, Claude Haiku 0.590, Claude Sonnet 0.811 and Claude Haiku with the rubric 0.769. Most intervals overlap.](results/plots/readme/eligibility.png)
+
+*Eligibility macro-F1, 95% group-bootstrap CIs. The two LoRA rows differ only in seed. R has no eligibility score. Gold labels come from a Claude model.*
+
 ## Layout
 
 ```
@@ -34,7 +46,7 @@ rules/      hand-written rules baseline (R)
 train/      data build, label format, LoRA training, sweep
 baselines/  TF-IDF + LR, ModernBERT, Claude API systems (write results/preds/<system>.jsonl)
 eval/       gen_preds.py (Qwen systems), run.py (scoring), metrics.py, calibration.py, errors.py, lang.py,
-            threshold.py, latency.py, gpu_queue.sh and gpu_queue_extras.sh (GPU queues that produce the reported predictions)
+            threshold.py, latency.py, readme_figures.py (README charts), gpu_queue.sh and gpu_queue_extras.sh (GPU queues that produce the reported predictions)
 tests/      pytest
 results/    JSON, tables and plots; results/preds/ is git-ignored
 data/       git-ignored except README.md and MANIFEST.json
