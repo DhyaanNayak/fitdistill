@@ -4,7 +4,7 @@ Every number here is in [`REPORT.md`](../REPORT.md).
 
 ## The question
 
-I search for jobs in two roles (AI Engineer and GTM Engineer) and I need visa sponsorship. For each job I want two answers: is the title a fit, and is the posting one I can apply to (UK sponsorship, remote worldwide, international sponsor or relocation, not eligible, or unknown)? An application is worth making when the first is yes and the second is not "not eligible".
+The filter looks at jobs in two roles (AI Engineer and GTM Engineer). For each job it gives two answers: is the title a fit, and is the posting open to applicants who need visa sponsorship (UK sponsorship, remote worldwide, international sponsor or relocation, not eligible, or unknown)? An application is worth making when the first is yes and the second is not "not eligible".
 
 I had a hand-written title rule (R) and I could call a frontier model on every posting. The question was how much of Claude's quality a small model keeps when it runs on an 8 GB laptop GPU, at what latency and cost, and whether an LLM is needed at all.
 

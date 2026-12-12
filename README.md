@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/DhyaanNayak/fitdistill/actions/workflows/tests.yml/badge.svg)](https://github.com/DhyaanNayak/fitdistill/actions/workflows/tests.yml)
 
-I filter job postings for two roles (AI Engineer, GTM Engineer) and need visa sponsorship. For each posting two things matter: is the title a fit, and am I eligible to apply? I labelled data with Claude and trained small local models on it (TF-IDF + logistic regression, ModernBERT-base, Qwen3 with LoRA), then scored them against Claude Haiku and Sonnet on 1,200 held-out gold rows.
+The filter checks job postings for two roles, AI Engineer and GTM Engineer. For each posting it answers two questions: is the title a fit for the role, and is the posting open to applicants who need visa sponsorship (or remote from anywhere)? I labelled data with Claude and trained small local models on it (TF-IDF + logistic regression, ModernBERT-base, Qwen3 with LoRA), then scored them against Claude Haiku and Sonnet on 1,200 held-out gold rows.
 
 ## Findings
 
