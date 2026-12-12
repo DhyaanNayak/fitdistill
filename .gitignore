@@ -13,3 +13,4 @@ __pycache__/
 
 # per-row predictions carry evidence quotes from private job descriptions
 results/preds/
+*.egg-info/

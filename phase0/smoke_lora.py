@@ -146,7 +146,7 @@ def main() -> None:
 
     n_rows = args.steps * args.batch * args.grad_accum
     if args.data:
-        rows = [json.loads(l) for l in open(args.data, encoding="utf-8")]
+        rows = [json.loads(line) for line in open(args.data, encoding="utf-8")]
         rows.sort(key=lambda r: len(r["prompt"][-1]["content"]), reverse=True)
         ds = Dataset.from_list([{"prompt": r["prompt"], "completion": r["completion"]} for r in rows[:n_rows]])
     else:

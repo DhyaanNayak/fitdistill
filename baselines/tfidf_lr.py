@@ -61,7 +61,7 @@ def title_vecs() -> tuple[TfidfVectorizer, TfidfVectorizer]:
 
 
 class TitleFeatures:
-    def __init__(self, texts: list[str], targets: list[str]):
+    def __init__(self, texts: list[str]):
         self.vecs = title_vecs()
         for v in self.vecs:
             v.fit(texts)
@@ -79,7 +79,8 @@ class TitleFeatures:
 def answer_one(feats: "TitleFeatures", fit_clf, reason_clf, evec, elig_clf, f: dict) -> None:
     """One row end to end (features + all classifiers), the unit timed as batch-1 latency."""
     x = feats([fit_text(f)], [f["target"]])
-    fit_clf.predict_proba(x), reason_clf.predict(x)
+    fit_clf.predict_proba(x)
+    reason_clf.predict(x)
     if f["description"] is not None:
         elig_clf.predict(evec.transform([elig_text(f)]))
 
@@ -114,7 +115,7 @@ def main() -> None:
     tuned: dict = {}
 
     # fit + reason share the title features
-    feats = TitleFeatures([fit_text(f) for f in ftr], ttr)
+    feats = TitleFeatures([fit_text(f) for f in ftr])
     xtr = feats([fit_text(f) for f in ftr], ttr)
     xva = feats([fit_text(f) for f in fva], tva)
     xgo = feats([fit_text(f) for f in fgo], tgo)

@@ -75,7 +75,8 @@ def select_shots(train: list[dict], k: int, count_tokens) -> list[tuple[dict, di
             f = dict(f, description=f["description"][:SHOT_DESC_CHARS] if f["description"] is not None else None)
             cost = count_tokens(shot_user(f)) + count_tokens(json.dumps(label, ensure_ascii=False, separators=(",", ":")))
             if spent + cost <= SHOT_BUDGET_TOKENS:
-                shots.append((f, label)), used.add(i)
+                shots.append((f, label))
+                used.add(i)
                 spent += cost
                 break
     return shots
@@ -161,7 +162,7 @@ def main() -> None:
                "prompt_tokens_all": stats(lens)}
         for kind in ("title", "desc"):
             out[f"prompt_tokens_{kind}"] = stats([n for n, r in zip(lens, gold) if r["meta"]["kind"] == kind])
-        out["shot_kinds"] = [("desc" if f["description"] is not None else "title", l["fit"]) for f, l in shots]
+        out["shot_kinds"] = [("desc" if f["description"] is not None else "title", lab["fit"]) for f, lab in shots]
         print(json.dumps(out))
         return
 

@@ -3,7 +3,12 @@ name = "fitdistill"
 version = "0.0.1"
 description = "Job-fit and visa-eligibility classifier distilled from Claude into a small local model."
 requires-python = ">=3.12,<3.13"
-dependencies = []
+# Scoring, the README charts and the TF-IDF baseline: CPU only, no torch. The GPU stack is the "train" extra.
+dependencies = [
+    "numpy>=2.0",
+    "matplotlib>=3.9",
+    "scikit-learn>=1.5",
+]
 
 [project.optional-dependencies]
 # Training stack (laptop, WSL2, RTX 5060). torch comes from the PyTorch CUDA index, see phase0/setup_env.sh.
@@ -17,5 +22,27 @@ train = [
     "bitsandbytes==0.50.2",
 ]
 
+# Claude API systems (baselines/claude_api.py).
+api = ["anthropic"]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
 [tool.setuptools]
-packages = ["rules", "collect", "label", "train", "eval"]
+packages = ["rules", "train", "eval", "baselines"]
+
+[tool.ruff]
+# Matches the code as written: many lines run past 140 characters, and the repo is not mass-reformatted.
+line-length = 210
+target-version = "py312"
+extend-exclude = ["data", "results", "outputs"]
+
+[tool.ruff.lint]
+select = ["E", "F"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
