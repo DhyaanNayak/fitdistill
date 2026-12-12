@@ -95,6 +95,10 @@ make test
 
 `make` needs the venv active (`source ~/.venvs/fitdistill/bin/activate`), and `run.sh` cannot start it. From Windows: `wsl -d Ubuntu -- bash -c "source ~/.venvs/fitdistill/bin/activate && make -C /mnt/c/SN/fitdistill eval"`. Claude predictions come from `baselines/claude_api.py`. `make eval` does not generate predictions.
 
+## How this was built
+
+I built this with Claude Code. I chose the question, made the rubric decisions (the target roles, the eligibility classes, what counts as a fit) and set the plan: which models to train, which baselines to include and how to score them. Claude Code agents wrote the code and the first drafts of the documents. Claude models also made the labels, as stated above: Haiku for the silver training labels and a stronger model for the gold set. I read the code and checked the results before accepting them. Training and evaluation ran on my own laptop (one 8 GB GPU).
+
 ## Licence
 
 The code is MIT licensed (see `LICENSE`). The licence covers the code and the result files in this repository only. It does not cover the data: the datasets, gold labels and per-row predictions are private and not shipped (see `data/README.md`).
