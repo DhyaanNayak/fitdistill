@@ -62,7 +62,7 @@ def main() -> None:
         assert efit == ("yes" if fit else "no"), f"explain() disagrees with title_fits on gold row {i}"
         preds.append({"i": i, "pred": {"fit": efit, "reason": reason}, "p_yes": None, "latency_ms": latency_ms})
     write_preds(SYSTEM, preds, {
-        "system": SYSTEM, "model": "rules/title_fit.py (title_fits, default accept/reject lists)", "revision": "8d49661",
+        "system": SYSTEM, "model": "rules/title_fit.py (title_fits, default accept/reject lists)", "revision": "frozen copy",
         "settings": {"input": "job title + target role only", "eligibility": "not predicted (regexes not vendored)"},
         "timings": {"latency": "batch 1, CPU, title_fits only, every gold row"},
         "cost_usd": 0.0,

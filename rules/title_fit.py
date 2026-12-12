@@ -1,5 +1,5 @@
-# Frozen copy of the title-fit rule (system R) from my job-search tool.
-# Source: the job tracker's search module (title_matches_role + title_fits) at commit 8d49661 of that private repo.
+# Frozen copy of the title-fit rule (system R) from the author's job-search tool.
+# Source: that tool's search module (title_matches_role + title_fits).
 # Frozen copy, do not edit. Pure Python, no I/O.
 from __future__ import annotations
 
@@ -27,8 +27,8 @@ def _title_words(text: str) -> list[str]:
 
 
 def title_matches_role(title: str, role: str) -> bool:
-    """Is this listing the kind of job the search is for? A Wellfound role page lists every open job of each
-    company it shows, so an "AI Engineer" search also returns that company's iOS and DevOps roles (live
+    """Is this listing the kind of job the search is for? A company's role page on a job board lists every open
+    job of each company it shows, so an "AI Engineer" search also returns that company's iOS and DevOps roles (live
     2026-11-08: 10 recorded, several not AI). Deterministic: the role's distinctive words (those not in
     `_GENERIC`) must all be in the title; any AI/ML word in the role accepts any AI/ML word in the title. A role
     with no distinctive word ("Software Engineer") accepts every title."""

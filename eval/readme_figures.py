@@ -2,9 +2,10 @@
 
     wsl -d Ubuntu -- bash phase0/run.sh eval/readme_figures.py [--out results/plots/readme]
 
-Reads only results/eval_summary.json (point metrics and 95% group-bootstrap CIs, API round-trip p50) and
-results/latency.json (single-harness warm p50 for the local systems). Every plotted number comes from those two
-files; only labels, colours and layout are written here. Needs matplotlib and numpy.
+Reads only results/eval_summary.json (point metrics and 95% group-bootstrap CIs, API round-trip p50),
+results/latency.json (single-harness warm p50 for the local systems) and results/teacher_vs_gold.json (the teacher's
+silver labels scored against gold, eval/teacher_vs_gold.py; interval charts only, it has no latency). Every plotted
+number comes from those files; only labels, colours and layout are written here. Needs matplotlib and numpy.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from matplotlib.lines import Line2D  # noqa: E402
 REPO = Path(__file__).resolve().parent.parent
 SUMMARY = REPO / "results" / "eval_summary.json"
 LATENCY = REPO / "results" / "latency.json"
+TEACHER = REPO / "results" / "teacher_vs_gold.json"
 DEFAULT_OUT = REPO / "results" / "plots" / "readme"
 
 # One restrained palette on a white figure, readable on GitHub's light and dark themes.
@@ -40,9 +42,10 @@ SYSTEMS = [
     ("claude-haiku", "Claude Haiku", "api"),
     ("claude-sonnet", "Claude Sonnet", "api"),
     ("claude-haiku-rubric", "Claude Haiku + rubric", "api"),
+    ("teacher", "Teacher (silver labels)", "teacher"),
 ]
-COLOUR = {"rule": GREY, "local": BLUE, "api": ORANGE}
-FAMILY_NAME = {"rule": "rule", "local": "trained local model", "api": "Claude API"}
+COLOUR = {"rule": GREY, "local": BLUE, "api": ORANGE, "teacher": TEXT}
+FAMILY_NAME = {"rule": "rule", "local": "trained local model", "api": "Claude API", "teacher": "teacher, 1,174 of 1,200 rows"}
 
 # Local p50 from the single-harness latency run, keyed by eval_summary system.
 HARNESS_KEY = {"tfidf_lr": "tfidf_lr", "modernbert": "modernbert",
@@ -75,10 +78,11 @@ def finish(fig, path: Path) -> None:
     plt.close(fig)
 
 
-def family_legend(ax, families: list[str], **kw) -> None:
+def family_legend(target, families: list[str], **kw) -> None:
+    """Legend of marker colours on an axes or a whole figure."""
     handles = [Line2D([], [], marker="o", ls="", color=COLOUR[f], markersize=7, label=FAMILY_NAME[f])
                for f in families]
-    ax.legend(handles=handles, frameon=False, fontsize=9, **kw)
+    target.legend(handles=handles, frameon=False, fontsize=9, **kw)
 
 
 def interval_rows(summary: dict, metric: str, systems: list) -> list[tuple]:
@@ -111,8 +115,8 @@ def plot_fit(summary: dict, path: Path) -> None:
         draw_intervals(ax, interval_rows(summary, metric, SYSTEMS), (0.15, 1.0))
         ax.set_title(title)
         ax.set_xlabel("F1, point estimate and 95% CI")
-    family_legend(axes[0], ["rule", "local", "api"], loc="lower left")
-    fig.tight_layout(w_pad=1.5)
+    fig.tight_layout(w_pad=1.5, rect=(0, 0.06, 1, 1))
+    family_legend(fig, ["rule", "local", "api", "teacher"], loc="lower center", ncol=4)
     finish(fig, path)
 
 
@@ -120,6 +124,8 @@ def plot_latency(summary: dict, latency: dict, path: Path) -> None:
     """GTM-fit F1 against p50 latency per row, log x. Hollow markers are API round-trip, a different harness."""
     pts = []
     for key, label, fam in SYSTEMS:
+        if fam == "teacher":
+            continue  # silver labels have no per-row latency
         if fam == "api":
             ms = summary[key]["latency_ms"]["p50"]
         elif key == "rules_r":
@@ -169,7 +175,7 @@ def plot_eligibility(summary: dict, path: Path) -> None:
     draw_intervals(ax, rows, (0.15, 1.02))
     ax.set_title("Eligibility macro-F1")
     ax.set_xlabel("Macro-F1, point estimate and 95% CI")
-    family_legend(ax, ["local", "api"], loc="lower left")
+    family_legend(ax, ["local", "api", "teacher"], loc="lower left")
     finish(fig, path)
 
 
@@ -180,6 +186,7 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     summary = json.loads(SUMMARY.read_text(encoding="utf-8"))
     latency = json.loads(LATENCY.read_text(encoding="utf-8"))
+    summary["teacher"] = json.loads(TEACHER.read_text(encoding="utf-8"))
     style()
     plot_fit(summary, out / "fit_f1.png")
     plot_latency(summary, latency, out / "quality_vs_latency.png")

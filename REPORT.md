@@ -1,6 +1,6 @@
 # FitDistill: write-up
 
-Status 2026-12-12. All numbers come from `results/eval_summary.json`, `results/eval_table.md` and `results/preds/*.meta.json`. They were computed after the `is_posting` fix (see Bugs). R is the hand-written `title_fits` rule (fit only).
+Status 2026-12-13. All numbers come from `results/eval_summary.json`, `results/eval_table.md`, `results/teacher_vs_gold.json` (the teacher row) and `results/preds/*.meta.json`. They were computed after the `is_posting` fix (see Bugs). R is the hand-written `title_fits` rule (fit only).
 
 ## Question and key findings
 
@@ -11,8 +11,9 @@ Short answer:
 - A fine-tuned 149M encoder, ModernBERT-base, matches a LoRA-tuned Qwen3-1.7B on role fit. On one latency harness (HF transformers, batch 1) it is about 18x faster at p50 (27.3 ms against 488.2 ms) and within noise of Claude on eligibility.
 - A TF-IDF + logistic-regression baseline is strong on fit and weak on eligibility.
 - Claude's low GTM-fit score was mostly a prompt problem. With my rubric in the system prompt, Haiku goes from GTM-fit F1 0.329 to 0.785 and eligibility from 0.590 to 0.769. That run, not the no-rubric one, is the fair Claude reference for GTM. Its GTM CI [0.667, 0.880] overlaps every local model, so no ordering is claimed. Sonnet with the rubric was not run (budget).
+- **The teacher is the anchor, and no student beats it.** The silver labels the students learned from (Haiku with my rubric, in the labelling run) score AI-fit F1 0.947 [0.910, 0.975], GTM-fit F1 0.950 [0.891, 0.989] and eligibility macro-F1 0.995 [0.985, 1.000] against gold, on the 1,174 gold rows that have a silver label. On fit every trained local model overlaps the teacher; on eligibility TF-IDF, ModernBERT, LoRA seed 0 and the 4B model are below it (non-overlapping CIs) and the other two LoRA runs overlap it. So "matches the teacher on fit, mostly below it on eligibility" is the supported reading, not "beats Claude". Details and limits under Results, The teacher against gold.
 - **Seed noise is as large as most of the differences between local models.** Two rank-32 LoRA runs with identical settings differ in seed only, and their eligibility macro-F1 is 0.815 and 0.925. Single-run gaps between LoRA, ModernBERT, rank 64 and the 4B model are not claimed anywhere below.
-- The LoRA models flag postings I am not eligible for more often than ModernBERT does: `not_eligible` recall is 0.951 to 0.988 in all three 1.7B LoRA runs against 0.878 (CIs separate only for rank 64). Haiku with the rubric recalls 0.988 of them, but over-predicts the class.
+- The LoRA models flag postings that rule out sponsorship more often than ModernBERT does: `not_eligible` recall is 0.951 to 0.988 in all three 1.7B LoRA runs against 0.878 (CIs separate only for rank 64). Haiku with the rubric recalls 0.988 of them, but over-predicts the class.
 - Qwen3-4B QLoRA, trained for 0.444 of an epoch in 4-bit, does not beat the 1.7B models (fit F1 within noise, eligibility 0.688 with a very wide CI) and is about 3x slower. It is not a like-for-like size comparison.
 - **No trustworthy GTM operating point exists yet.** With thresholds chosen on valid, AI recall on gold falls below 0.95 for TF-IDF, ModernBERT and the LoRA model, and the GTM thresholds collapse to near zero (valid has 17 GTM positives with silver labels).
 - The untrained Qwen failures are a capability gap under this prompt, not a parsing problem: lenient parsing does not rescue them (see Results).
@@ -24,7 +25,7 @@ Short answer:
 **Task.** There are two parts, which share one label format (`train/format.py`, `fmt-v1`).
 
 - **Part 1, role fit.** Given a target role and a job title, output `fit` (yes or no) and a `reason` from a closed set of six.
-- **Part 2, eligibility.** Given a posting (location, plus description capped at 6,000 characters), output one of `uk_sponsorship`, `remote_global`, `intl_sponsor_or_relocation`, `not_eligible` or `unknown`. Eligibility reflects my situation: I need a visa, and a single-country remote role counts as on-site.
+- **Part 2, eligibility.** Given a posting (location, plus description capped at 6,000 characters), output one of `uk_sponsorship`, `remote_global`, `intl_sponsor_or_relocation`, `not_eligible` or `unknown`. Eligibility is judged for an applicant who needs visa sponsorship, so a single-country remote role counts as on-site.
 - **Apply decision.** `apply` = `fit` is yes AND eligibility is not `not_eligible`.
 
 **Training data.** Silver labels come from Claude Haiku, run through my Claude Code subscription (no API key, so the only cost is the subscription).
@@ -110,6 +111,7 @@ Systems are grouped as baselines, trained local models, Claude, untrained Qwen, 
 | claude-haiku | 0.912 [0.874, 0.946] | 0.329 [0.229, 0.431] | 0.590 [0.421, 0.784] | 0.915 | 0.000 | 856.2 |
 | claude-sonnet | 0.866 [0.822, 0.905] | 0.522 [0.376, 0.667] | 0.811 [0.676, 0.907] | 1.000 | 0.000 | 1428.3 |
 | claude-haiku-rubric | 0.900 [0.861, 0.934] | 0.785 [0.667, 0.880] | 0.769 [0.678, 0.882] | 0.988 | 0.000 | 891.8 |
+| teacher: silver labels (Haiku + rubric, labelling run), 1,174 rows * | 0.947 [0.910, 0.975] | 0.950 [0.891, 0.989] | 0.995 [0.985, 1.000] | 1.000 | 0.000 | n/a |
 | qwen3-1.7b-5shot | 0.533 [0.460, 0.599] | 0.223 [0.153, 0.302] | 0.226 [0.160, 0.326] | 0.073 | 0.066 | 677.6 |
 | qwen3-1.7b-zeroshot | 0.000 (invalid) | 0.000 (invalid) | 0.000 (invalid) | 0.000 | 1.000 | 1904.9 |
 | qwen3-0.6b-5shot | 0.000 (invalid) | 0.000 (invalid) | 0.000 (invalid) | 0.000 | 1.000 | 891.2 |
@@ -118,6 +120,33 @@ Systems are grouped as baselines, trained local models, Claude, untrained Qwen, 
 | qwen3-1.7b-5shot-lenient | 0.533 [0.460, 0.599] | 0.223 [0.153, 0.302] | 0.226 [0.160, 0.326] | 0.073 | 0.066 | 569.1 |
 | qwen3-1.7b-zeroshot-lenient | 0.000 (invalid) | 0.000 (invalid) | 0.000 (invalid) | 0.000 | 1.000 | 1889.9 |
 | qwen3-0.6b-zeroshot-lenient | 0.000 (invalid) | 0.000 (invalid) | 0.000 (invalid) | 0.000 | 1.000 | 1429.2 |
+
+\* The teacher row is scored on the 1,174 gold rows that have a silver label, not all 1,200 (`results/teacher_vs_gold.json`, `eval/teacher_vs_gold.py`). It is not in `eval_summary.json`.
+
+### The teacher against gold
+
+The students were trained on silver labels, so the silver labels themselves are the reference for "how much of the teacher does a student keep". `eval/teacher_vs_gold.py` joins every gold row to the silver row of the same item and target (the join `train/build_data.py` uses, checked row by row against `gold.jsonl`) and scores the silver labels as one more system through `eval/metrics.score_system`: same metrics, same group bootstrap (1,000 draws, seed 13, leakage groups). 26 gold rows have no silver label (24 title rows that were dead-lettered in labelling, 2 posting rows; 5 of the 151 AI positives and 1 of the 200 eligibility rows are among them), so the teacher is scored on 1,174 rows: 146 AI and 42 GTM positives, 199 eligibility rows.
+
+| Metric | Teacher on gold |
+|---|---|
+| AI-fit F1 | 0.947 [0.910, 0.975] (precision 0.971, recall 0.925) |
+| GTM-fit F1 | 0.950 [0.891, 0.989] (precision 1.000, recall 0.905) |
+| Eligibility macro-F1 | 0.995 [0.985, 1.000] |
+| `not_eligible` recall | 1.000 |
+| Reason macro-F1 | 0.744 |
+
+What it shows, using the report's rule (a difference only when CIs do not overlap):
+
+- **Fit: the trained students match the teacher.** Every trained local model's AI-fit and GTM-fit CI overlaps the teacher's. No student's point estimate is above the teacher's on either target. R is below the teacher on both targets, and so are Sonnet on AI fit and all three Claude API runs on GTM fit.
+- **Eligibility: most students are below the teacher.** TF-IDF (upper bound 0.540), ModernBERT (0.922), LoRA seed 0 (0.976) and the 4B model (0.980) fall short of the teacher's lower bound 0.985. LoRA seed 1 and rank 64 overlap it. No student exceeds it, so there is nothing to explain by noise averaging out here; with a different seed or rank a student can come close to the teacher, and with seed 0 it does not.
+- **The same model and rubric score differently in two harnesses.** The teacher (Haiku, rubric, labelling harness `silver-v2`) scores GTM-fit F1 0.950 against 0.785 [0.667, 0.880] for `claude-haiku-rubric` (Haiku, rubric appended to the eval prompt, structured outputs); the CIs do not overlap. The two runs differ in prompt, output format and batching, and the eval run is one draw. The cause was not investigated.
+
+Why the teacher's agreement may be inflated, and what cannot be concluded:
+
+- **Gold and silver share the rubric.** Both were labelled with the same rubric (same sha256); they differ in model (`claude-fable-5-2` against Haiku) and labelling prompt. The gold labeller never read silver files. High agreement is partly agreement on how to apply one rubric, not independent correctness.
+- **The gold postings were sampled using silver eligibility.** Half of the Part 2 gold postings were drawn from postings whose silver eligibility was not `unknown`, with a quota per class (in the sampler of the private labelling repo). Rows where the teacher said a rare class are therefore over-represented, and rows where it missed one are under-represented, which favours the teacher's eligibility score. The size of this effect is unknown. The students are scored on the same rows, and they learned from the same labels, so the effect is not only the teacher's.
+- **Not a paired comparison.** The students are scored on 1,200 rows and the teacher on 1,174; the 26 missing rows include 5 AI positives.
+- **What cannot be concluded:** that any student is better than its teacher, that the teacher is right by human standards (gold is a Claude model), or that a student would stay close to the teacher on postings sampled without regard to silver labels.
 
 **R (hand-written rules).** AI-fit precision 0.706 [0.605, 0.795], recall 1.000 [1.000, 1.000]: any AI/ML word in the title means yes. GTM-fit precision 0.857 [0.700, 0.967], recall 0.571 [0.415, 0.724]: it misses GTM-family wording. Reason macro-F1 0.515; invalid rate 0.000; p50 0.025 ms, p95 0.034 ms (CPU, `title_fits` only, batch 1). On GTM-fit, ModernBERT and TF-IDF beat R with non-overlapping CIs; the LoRA runs, the 4B QLoRA and Haiku with the rubric overlap it. On AI-fit, TF-IDF beats R; ModernBERT and Haiku overlap it. The CRM titles were recorded only after `title_fits` passed, and `origin=crm` holds most gold positives (125 of 151 AI, 38 of 42 GTM), so R's recall is biased upward and its true performance is probably lower than shown.
 
@@ -340,7 +369,7 @@ This is fixed, and all numbers above come after the fix. The Claude systems were
 - **Non-English slice is 70 rows with 1 positive.** It supports no comparison.
 - **Possible leakage.**
   - 126 train postings have a title identical to a test title item (counted in `docs/phase0.md`).
-  - 24 gold title pairs have no silver label.
+  - 24 gold title pairs have no silver label, and 2 posting pairs have none either (26 in all; `results/teacher_vs_gold.json`). The teacher row is scored without them.
   - 10 titles contain U+FFFD because of source encoding.
 - **R is biased in its favour.** The CRM titles were recorded only after `title_fits` passed, and `origin=crm` holds most gold positives (125 of 151 AI, 38 of 42 GTM), so R's recall is biased upward and its true performance is probably lower than shown. On `origin=crm`, R has AI-fit F1 0.856 (recall 1.000) and GTM-fit F1 0.698 (recall 0.579). The other origins have 0 to 16 positives each, too few to compare.
 

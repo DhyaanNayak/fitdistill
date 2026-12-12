@@ -8,7 +8,7 @@ Week 0.5 (environment and smoke tests). Measured on 2026-12-01.
 - WSL2 distro `Ubuntu` 26.04, kernel 6.18 (WSL), 16 vCPUs, WSL memory capped at 10 GB by `.wslconfig`
   (global, shared with other distros).
 - Free disk: ~990 GB in WSL, ~350 GB on C:.
-- Windows apps hold some VRAM while idle (about 1.2 GB seen, e.g. Handy). Close them before training runs.
+- Windows apps hold some VRAM while idle (about 1.2 GB seen). Close them before training runs.
 
 ## Stack (proven, `results/phase0_env.json`)
 

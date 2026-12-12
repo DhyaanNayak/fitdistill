@@ -144,21 +144,12 @@ def stratum(its: list[dict]) -> str:
     return "other"
 
 
-def main(dataset_dir: str) -> None:
-    d = Path(dataset_dir)
-    out_dir = REPO / "data" / "build"
-    out_dir.mkdir(parents=True, exist_ok=True)
-    manifest_in = (d / "MANIFEST.json").read_bytes()
+def index_items(silver: list[dict], gold: list[dict], queue: dict, postings: dict, stats: collections.Counter) -> tuple[dict[tuple, dict], list[dict]]:
+    """Items keyed by item_key, each {"kind", "origin", "title", ["job_key"], "silver": {target: row}, "gold": {target: row}}.
 
-    silver = rows(d / "labels/silver.jsonl")
-    gold = rows(d / "labels/gold_fable.jsonl")
-    queue = {(q["item_id"], q["target"]): q for q in rows(d / "labels/gold_queue.jsonl")}
-    kept_synth = {r["job_id"] for r in rows(d / "labels/synthetic_kept.jsonl")}
-    postings = load_postings(d)
+    Returns (items, unresolved gold rows). Shared with eval/teacher_vs_gold.py, which needs the same gold-to-item join.
+    """
     silver_by_id = {r["id"]: r for r in silver}
-    stats: collections.Counter = collections.Counter()
-
-    # ---- items -------------------------------------------------------------------------------------------------
     items: dict[tuple, dict] = {}
     for r in silver:
         k = item_key(r)
@@ -188,6 +179,23 @@ def main(dataset_dir: str) -> None:
             items.setdefault(k, {"kind": "desc", "origin": q["origin"], "title": q["title"], "job_key": cands[0], "silver": {}, "gold": {}})
             stats["gold_postings_resolved_by_unique_title"] += 1
         items[k]["gold"][g["target"]] = g | {"part": q["part"]}
+    return items, unresolved
+
+
+def main(dataset_dir: str) -> None:
+    d = Path(dataset_dir)
+    out_dir = REPO / "data" / "build"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    manifest_in = (d / "MANIFEST.json").read_bytes()
+
+    silver = rows(d / "labels/silver.jsonl")
+    gold = rows(d / "labels/gold_fable.jsonl")
+    queue = {(q["item_id"], q["target"]): q for q in rows(d / "labels/gold_queue.jsonl")}
+    kept_synth = {r["job_id"] for r in rows(d / "labels/synthetic_kept.jsonl")}
+    postings = load_postings(d)
+    stats: collections.Counter = collections.Counter()
+
+    items, unresolved = index_items(silver, gold, queue, postings, stats)
 
     # ---- leakage groups ----------------------------------------------------------------------------------------
     dsu = DSU()
