@@ -8,12 +8,12 @@ The classifier covers two target roles, AI Engineer and GTM Engineer, plus visa 
 
 Short answer:
 
-- A fine-tuned 149M encoder, ModernBERT-base, matches a LoRA-tuned Qwen3-1.7B on role fit. On one latency harness (HF transformers, batch 1) it is about 18x faster at p50 (27.3 ms against 488.2 ms) and within noise of Claude on eligibility.
+- ModernBERT and LoRA-tuned Qwen3-1.7B (seed 0) both scored 0.907 AI-fit F1. GTM-fit F1 was 0.914 and 0.822 respectively. ModernBERT was about 18x faster at p50 on the shared Transformers benchmark (batch 1, 27.3 ms against 488.2 ms).
 - A TF-IDF + logistic-regression baseline is strong on fit and weak on eligibility.
 - Claude's low GTM-fit score was mostly a prompt problem. With my rubric in the system prompt, Haiku goes from GTM-fit F1 0.329 to 0.785 and eligibility from 0.590 to 0.769. That run, not the no-rubric one, is the fair Claude reference for GTM. Its GTM CI [0.667, 0.880] overlaps every local model, so no ordering is claimed. Sonnet with the rubric was not run (budget).
 - **Seed noise is as large as most of the differences between local models.** Two rank-32 LoRA runs with identical settings differ in seed only, and their eligibility macro-F1 is 0.815 and 0.925. Single-run gaps between LoRA, ModernBERT, rank 64 and the 4B model are not claimed anywhere below.
 - The LoRA models flag postings I am not eligible for more often than ModernBERT does: `not_eligible` recall is 0.951 to 0.988 in all three 1.7B LoRA runs against 0.878 (CIs separate only for rank 64). Haiku with the rubric recalls 0.988 of them, but over-predicts the class.
-- Qwen3-4B QLoRA, trained for 0.444 of an epoch in 4-bit, does not beat the 1.7B models (fit F1 within noise, eligibility 0.688 with a very wide CI) and is about 3x slower. It is not a like-for-like size comparison.
+- Qwen3-4B QLoRA, trained for 0.444 of an epoch in 4-bit, scored 0.903 AI-fit F1, 0.889 GTM-fit F1 and 0.688 eligibility macro-F1 and is about 3x slower. It is not a like-for-like size comparison.
 - **No trustworthy GTM operating point exists yet.** With thresholds chosen on valid, AI recall on gold falls below 0.95 for TF-IDF, ModernBERT and the LoRA model, and the GTM thresholds collapse to near zero (valid has 17 GTM positives with silver labels).
 - The untrained Qwen failures are a capability gap under this prompt, not a parsing problem: lenient parsing does not rescue them (see Results).
 - The hand-written rule R scores AI-fit F1 0.827 [0.754, 0.886] and GTM-fit F1 0.686 [0.542, 0.800]. On GTM fit, ModernBERT and TF-IDF beat it (non-overlapping CIs); on AI fit, TF-IDF does. R's recall is biased upward (see Caveats), so its true performance is probably lower.
@@ -55,13 +55,15 @@ Short answer:
   | uk_sponsorship | 5 |
   | intl_sponsor_or_relocation | 5 |
 
-**The gold labels were made by `claude-fable-5-2`, not a human.** On 2026-12-01 I decided to treat them as human gold (`data/build/BUILD.json`: `gold_labels_treated_as`). So every score below measures agreement with that labeller.
+**Claude reference labels.** Throughout this report, "gold" refers to labels produced by `claude-fable-5-2`. Scores measure agreement with that model. No human reviewer validated these labels.
 
 The silver labels (Haiku) and the gold labels (a Claude model) come from the same model family, so agreement may look better than it would against true human labels. The planned Sonnet audit and the human-agreement ceiling were not run.
 
 ## Systems
 
-Every system was evaluated on the same 1,200 gold rows. CIs are 95% percentile bootstrap CIs that resample leakage groups (`eval/metrics.py: group_bootstrap_cis`).
+Every system was evaluated on the same 1,200 gold rows. CIs are 95% percentile bootstrap CIs that resample leakage groups (`eval/metrics.py: group_bootstrap_cis`). Overlapping intervals do not establish equivalence.
+
+With private predictions, run `python -m eval.compare modernbert qwen3-1.7b-lora-final-r32-lr0.0002` to estimate the difference directly. Each draw samples the same groups for both systems. The output gives the first system's F1 minus the second's and a 95% percentile interval. This measures sampling uncertainty for fixed runs. Training seed variation remains separate. The published tables contain individual intervals only.
 
 | System | What it is | Training / settings |
 |---|---|---|
@@ -129,7 +131,7 @@ The Claude rows come from the clean rerun of 2026-12-03, where each row kind get
 
 **Seed noise.** The two rank-32 runs share data, recipe and settings and differ only in the seed, so any gap between them is noise. AI-fit F1 is 0.907 and 0.914 and GTM-fit F1 0.822 and 0.838, all with heavily overlapping CIs. Eligibility macro-F1 is 0.815 [0.717, 0.976] and 0.925 [0.744, 0.991]: a gap of 0.110, with overlapping CIs, between identical recipes. The swing comes from a handful of rows in the two rare classes (5 gold rows each): `intl_sponsor_or_relocation` recall is 0.2 for seed 0 and 0.8 for seed 1, and `remote_global` recall 0.957 against 1.000. What this implies for every single-seed comparison in the report:
 
-- **Rank 32 against rank 64.** Fit F1s are 0.907/0.914 against 0.902 (AI) and 0.822/0.838 against 0.806 (GTM). Eligibility is 0.815/0.925 against 0.857. All CIs overlap and rank 64 sits inside the seed spread, so rank 64 is neither better nor worse. The sweep's preference for rank 32 over 16 and 8 is likewise unconfirmed.
+- **Rank 32 against rank 64.** Fit F1s are 0.907/0.914 against 0.902 (AI) and 0.822/0.838 against 0.806 (GTM). Eligibility is 0.815/0.925 against 0.857. Rank 64 falls between the two rank-32 eligibility scores. One rank-64 run cannot establish how the ranks compare across seeds. The sweep's preference for rank 32 over 16 and 8 is likewise unconfirmed.
 - **LoRA against ModernBERT.** On eligibility macro-F1 the LoRA runs span 0.815 to 0.925 against ModernBERT's 0.831, so the local models cannot be ranked on that column. Fit differences were already within CIs.
 - **1.7B against 4B.** Even a like-for-like 4B comparison would need several seeds. This one is a single, shorter run (see below).
 - Macro-F1 over five classes with two 5-row classes is the least stable column here. Prefer the fit F1s and `not_eligible` recall, which have far more rows behind them.
@@ -252,7 +254,7 @@ Differences whose CIs overlap are not claimed.
 
 - **ModernBERT against the LoRA model on fit.**
   - AI-fit F1 is the same, 0.907 for both.
-  - GTM-fit F1 is 0.914 against 0.822, but the CIs overlap ([0.839, 0.970] against [0.722, 0.907]). Read this as "ModernBERT is at least as good", not "better".
+  - GTM-fit F1 is 0.914 against 0.822, but the CIs overlap ([0.839, 0.970] against [0.722, 0.907]). The observed gap is 0.092. The individual intervals establish neither superiority nor equivalence.
   - The difference comes from recall: on GTM, the LoRA model catches 0.714 of positives and ModernBERT 0.881.
 - **Latency.** One harness, `eval/latency.py`: HF transformers and PyTorch eager, batch 1, greedy, the same 100 gold rows for every system (64 titles and 36 postings), 5 warm-up calls. The timed unit is a gold row to a parsed label (prompt build, tokenisation, forward or `generate()`, decode, parse). It is not a serving stack.
 
@@ -285,7 +287,7 @@ Differences whose CIs overlap are not claimed.
   - Haiku over-predicts GTM (precision 0.227). Sonnet under-predicts AI (recall 0.795).
   - The correct title schema did not change this: GTM F1 was 0.365 and 0.556 in the first run.
   - **Tested for Haiku:** putting the rubric in the system prompt lifts GTM-fit F1 to 0.785 [0.667, 0.880], with the non-overlapping CI. This supports the hypothesis that Claude was applying its own idea of "GTM Engineer" rather than my levels and role-family rules. It is not tested for Sonnet.
-  - Consequence for the local-vs-Claude question: the fair Claude reference for GTM is `claude-haiku-rubric`. Against it, ModernBERT (0.914 [0.839, 0.970]), TF-IDF (0.892) and the LoRA model (0.822) all have overlapping CIs. The claim "local models beat Claude on GTM" is not supported. The supported claim is "a small local model matches a prompted Haiku at about 1/33 of the p50 latency (27.3 ms on the single local harness against an 891.8 ms API round trip; different harnesses) and with no per-call cost, but the prompted model needs no training data".
+  - Consequence for the local-vs-Claude question: the fair Claude reference for GTM is `claude-haiku-rubric`. Against it, ModernBERT (0.914 [0.839, 0.970]), TF-IDF (0.892) and the LoRA model (0.822) all have overlapping CIs. The claim "local models beat Claude on GTM" is not supported. ModernBERT took 27.3 ms locally and prompted Haiku took 891.8 ms per API round trip in separate benchmarks.
   - The rubric is my labelling rules, which were also used to build the silver and gold labels. So this run measures how well Haiku follows that rubric, which is partly an agreement with the labeller's family, not independent quality.
 - **Haiku's eligibility is poor without the rubric** (0.590).
   - It labels 130 postings `not_eligible` when 82 truly are, and its `unknown` recall is 0.271.
@@ -293,7 +295,7 @@ Differences whose CIs overlap are not claimed.
   - With the rubric Haiku scores 0.769 [0.678, 0.882]. The CI overlaps the no-rubric run and the local models, so this is not claimed as a gain. It now predicts `not_eligible` 111 times, and `unknown` recall is 0.612.
 - **Untrained Qwen cannot do the task under this prompt** at 0.6B or 1.7B, with strict or lenient parsing. Best case is 1.7B 5-shot at AI-fit F1 0.533, GTM 0.223 and `not_eligible` recall 0.073. The gap to the LoRA model is large (non-overlapping CIs on every column).
 - **Sweep.** At 0.25 epoch, rank 32 > rank 16 > rank 8 at both learning rates, from a single seed. At the full epoch, rank 64 and the second seed do not show a rank effect (see Results, Seed noise). The sweep ordering should be read as one draw.
-- **Seeds.** One seed pair shows eligibility macro-F1 moving by 0.110 with identical settings. Every other single-run comparison among the local models (rank 32 against 64, LoRA against ModernBERT, 1.7B against 4B) lies within that spread and is not claimed.
+- **Seeds.** One seed pair shows eligibility macro-F1 moving by 0.110 with identical settings. The gap between the seed-0 1.7B model and the partial-epoch 4B model was larger at 0.127 (0.815 versus 0.688). Two seeds cannot establish a general noise threshold, and the runs also differed in training duration and quantisation.
 - **Operating points.** The gold-chosen thresholds flatter every system. Chosen on valid, AI recall on gold drops to 0.934 (TF-IDF), 0.821 (ModernBERT) and 0.735 (LoRA), and the GTM thresholds are unusable.
 
 ## Error analysis
@@ -333,13 +335,14 @@ This is fixed, and all numbers above come after the fix. The Claude systems were
   - Cold start: 3 repeats, 2 of them from the OS page cache.
 - **Operating-point thresholds.** The gold-chosen precision at recall 0.95 is optimistic. The valid-chosen version exists for three systems only, uses silver labels, and valid also tuned the models, so it is not independent. GTM has no trustworthy operating point (17 valid positives).
 - **The train prior was shifted** by easy-negative downsampling, so ECE is not comparable with a model trained on the natural prior.
-- **Selection is coarse.** The sweep used 0.25 epoch, one seed and a 600-row valid subset. Rank 64 at the full epoch did not separate from rank 32 (within the seed spread). A learning rate above 2e-4 is untested.
+- **Selection is coarse.** The sweep used 0.25 epoch, one seed and a 600-row valid subset. Rank 64 had only one full-epoch run. A learning rate above 2e-4 is untested.
 - **Seeds: two draws exist for rank 32, one for everything else.** Eligibility macro-F1 differs by 0.110 between the two rank-32 seeds. This is not a variance estimate.
 - **Qwen3-4B is a partial-epoch run.** 0.444 epoch, 4-bit, one seed, stopped by the time budget, so it is not a size comparison.
 - **Error analysis was read by Claude**, not me, and most descriptions were skimmed (see Error analysis).
 - **Non-English slice is 70 rows with 1 positive.** It supports no comparison.
 - **Possible leakage.**
-  - 126 train postings have a title identical to a test title item (counted in `docs/phase0.md`).
+  - The initial check counted 126 non-synthetic posting items outside the test split whose normalised titles matched test title items. It included validation, preceded filtering and downsampling, and covered only one direction. It cannot tell us how many reference rows repeated a training title.
+  - Title records are grouped by title and postings by company. A title can recur across these groups, potentially inflating fit scores, particularly for title-only classifiers. The [final split audit](data/README.md#title-overlap) has not been run on the private files here.
   - 24 gold title pairs have no silver label.
   - 10 titles contain U+FFFD because of source encoding.
 - **R is biased in its favour.** The CRM titles were recorded only after `title_fits` passed, and `origin=crm` holds most gold positives (125 of 151 AI, 38 of 42 GTM), so R's recall is biased upward and its true performance is probably lower than shown. On `origin=crm`, R has AI-fit F1 0.856 (recall 1.000) and GTM-fit F1 0.698 (recall 0.579). The other origins have 0 to 16 positives each, too few to compare.

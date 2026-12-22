@@ -114,7 +114,7 @@ def main() -> None:
     res = json.loads(res_path.read_text())
     valid = REPO / (args.valid_file or res["args"]["valid_file"])
     rows = select_rows([json.loads(line) for line in valid.open(encoding="utf-8")], args.rows)
-    preds, secs, peak = generate(res["model"], res["revision"], Path(res["adapter_dir"]), rows, args.batch, bool(res["args"].get("load_4bit")))
+    preds, secs, peak = generate(res["model"], res["revision"], Path(res["adapter_dir"]).expanduser(), rows, args.batch, bool(res["args"].get("load_4bit")))
     val = score(rows, preds) | {
         "rows_per_s": len(rows) / secs,
         "gen_seconds": secs,

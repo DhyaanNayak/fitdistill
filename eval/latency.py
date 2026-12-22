@@ -99,7 +99,7 @@ def build_answerer(spec: str):
     adapter, load_4bit, shots = None, False, []
     if kind == "lora":
         res = json.loads((REPO / "results" / f"train_{rest}.json").read_text())
-        model_id, revision, adapter, load_4bit = res["model"], res["revision"], Path(res["adapter_dir"]), bool(res["args"].get("load_4bit"))
+        model_id, revision, adapter, load_4bit = res["model"], res["revision"], Path(res["adapter_dir"]).expanduser(), bool(res["args"].get("load_4bit"))
     else:  # shots:<model id>:<k>
         model_id, _, k = rest.rpartition(":")
         revision = PINNED_REVISIONS[model_id]

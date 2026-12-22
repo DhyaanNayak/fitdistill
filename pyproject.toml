@@ -1,11 +1,18 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "fitdistill"
 version = "0.0.1"
 description = "Job-fit and visa-eligibility classifier distilled from Claude into a small local model."
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = ["numpy"]
 
 [project.optional-dependencies]
+test = ["pytest"]
+demo = ["scikit-learn==1.9.1"]
+plots = ["matplotlib"]
 # Training stack (laptop, WSL2, RTX 5060). torch comes from the PyTorch CUDA index, see phase0/setup_env.sh.
 # Pinned to the set proven in Phase 0 (results/phase0_env.json).
 train = [
@@ -18,4 +25,4 @@ train = [
 ]
 
 [tool.setuptools]
-packages = ["rules", "collect", "label", "train", "eval"]
+packages = ["baselines", "demo", "eval", "rules", "train"]

@@ -88,6 +88,23 @@ def test_non_english_tagger():
     assert not any(is_non_english_title(t) for t in english)
 
 
+def test_paired_comparison():
+    import pytest
+    from eval.compare import compare
+
+    records = [{"i": i, "pred": p} for i, p in enumerate(PREDS)]
+    same = compare(ROWS, records, records, n=30)
+    assert len(same) == 3
+    assert all(v == {"delta": 0.0, "ci95": [0.0, 0.0]} for v in same.values())
+    rule = [{"i": i, "pred": {"fit": "no"}} for i in range(len(ROWS))]
+    result = compare(ROWS, records, rule, n=30)
+    assert "elig_macro_f1" not in result
+    assert result["ai_fit_f1"]["delta"] == 0.5
+    assert result["gtm_fit_f1"]["delta"] == 1.0
+    with pytest.raises(ValueError, match="order"):
+        compare(ROWS, records, records[::-1], n=5)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

@@ -107,17 +107,24 @@ def calibration_block(rows: list[dict], p_yes: list[float | None]) -> dict:
     return out
 
 
-def group_bootstrap_cis(rows: list[dict], preds: list[dict | None], n: int = BOOTSTRAP_N, seed: int = BOOTSTRAP_SEED) -> dict:
-    """95% percentile CIs for CI_METRICS, resampling meta.group units with replacement."""
+def group_draws(rows: list[dict], n: int, seed: int):
+    """Yield row indices for whole groups sampled with replacement."""
+    if not rows or n < 1:
+        raise ValueError("Bootstrap requires data and at least one draw")
     groups: dict[str, list[int]] = {}
     for i, r in enumerate(rows):
         groups.setdefault(r["meta"]["group"], []).append(i)
     members = list(groups.values())
     rng = np.random.RandomState(seed)
-    draws: dict[str, list[float]] = {m: [] for m in CI_METRICS}
     for _ in range(n):
         pick = rng.randint(0, len(members), len(members))
-        idx = [i for g in pick for i in members[g]]
+        yield [i for g in pick for i in members[g]]
+
+
+def group_bootstrap_cis(rows: list[dict], preds: list[dict | None], n: int = BOOTSTRAP_N, seed: int = BOOTSTRAP_SEED) -> dict:
+    """95% percentile CIs for CI_METRICS, resampling meta.group units with replacement."""
+    draws: dict[str, list[float]] = {m: [] for m in CI_METRICS}
+    for idx in group_draws(rows, n, seed):
         h = headline(rows, preds, idx)
         for m in CI_METRICS:
             draws[m].append(h[m])

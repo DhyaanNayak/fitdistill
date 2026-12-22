@@ -1,12 +1,14 @@
-# Unpinned on purpose for the first Phase 0 run; phase0/check_env.py writes the resolved versions to
-# results/phase0_env.json, and the working set is then pinned here.
-transformers
-peft
-trl
-datasets
-accelerate
-bitsandbytes
+# Training versions recorded in results/phase0_env.json. setup_env.sh installs CUDA torch separately.
+transformers==5.24.1
+peft==0.22.0
+trl==1.19.0
+datasets==5.2.0
+accelerate==1.16.0
+bitsandbytes==0.50.2
+# Baseline version recorded in results/latency.json.
+scikit-learn==1.9.1
+
+numpy
 matplotlib
 pytest
-scikit-learn
 anthropic

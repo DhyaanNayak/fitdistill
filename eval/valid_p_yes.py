@@ -44,7 +44,7 @@ def lora_p_yes(rows: list[dict], res: dict, system: str, batch: int) -> list[flo
     from eval.gen_preds import fit_p_yes, load_model
 
     tok = AutoTokenizer.from_pretrained(res["model"], revision=res["revision"], padding_side="left")
-    model = load_model(res["model"], res["revision"], Path(res["adapter_dir"]), bool(res["args"].get("load_4bit")))
+    model = load_model(res["model"], res["revision"], Path(res["adapter_dir"]).expanduser(), bool(res["args"].get("load_4bit")))
     texts = [tok.apply_chat_template(r["prompt"], add_generation_prompt=True, enable_thinking=False, tokenize=False) for r in rows]
     order = sorted(range(len(rows)), key=lambda i: len(texts[i]))
     part = VALID_PREDS_DIR / f"{system}.partial.jsonl"

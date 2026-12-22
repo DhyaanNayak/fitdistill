@@ -8,8 +8,8 @@ can't be joined to the silver labels here. This script re-derives the split on t
 
 - Leakage groups: title items group by normalised title (the title IS the Part 1 input); posting items group by
   normalised company (near-duplicate descriptions). Linking both ways chained unrelated jobs through common titles and
-  big employers into one 2,005-item group (build-v1), so the two kinds don't cross-link. Remaining overlap (a train
-  posting whose title equals a test title item) is counted in BUILD.json as cross_kind_title_overlap.
+  big employers into one 2,005-item group (build-v1), so the two kinds don't cross-link. The final audit counts reference rows
+  whose normalised title appears in retained training data, across both kinds and targets.
   Synthetic items never link (always train, by design).
 - Every gold item's group goes to test. Non-gold CRM titles split like everything else: the 182 gold CRM titles are
   the in-distribution test slice, and CRM is the richest source of real positives for training. Synthetic items go
@@ -42,6 +42,7 @@ import unicodedata
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from eval.common import TARGETS, prompt_fields  # noqa: E402
 from train.format import FORMAT_VERSION, label_json, prompt_messages  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
@@ -56,6 +57,28 @@ COMPANY_SUFFIX = re.compile(r"\b(inc|llc|ltd|limited|plc|corp|corporation|co|gmb
 def rows(path: Path) -> list[dict]:
     with path.open(encoding="utf-8") as f:
         return [json.loads(line) for line in f if line.strip()]
+
+
+def title_overlap(train, gold):
+    """Count reference rows matching a retained training title. Keep row indices private."""
+    seen = collections.defaultdict(set)
+    for row in train:
+        seen[norm_title(prompt_fields(row)["title"])].add(row["meta"]["target"])
+    counts = {t: {"rows": 0, "seen_same_target": 0, "seen_other_target_only": 0, "unseen": 0} for t in TARGETS}
+    unseen = []
+    for i, row in enumerate(gold):
+        target = row["meta"]["target"]
+        targets = seen.get(norm_title(prompt_fields(row)["title"]))
+        bucket = counts[target]
+        bucket["rows"] += 1
+        if not targets:
+            bucket["unseen"] += 1
+            unseen.append(i)
+        elif target in targets:
+            bucket["seen_same_target"] += 1
+        else:
+            bucket["seen_other_target_only"] += 1
+    return counts, unseen
 
 
 def norm_title(s: str) -> str:
@@ -297,10 +320,7 @@ def main(dataset_dir: str) -> None:
 
     # ---- report ------------------------------------------------------------------------------------------------
     split_items = collections.Counter((split_of_group[dsu.find("item:" + "|".join(k))], k[1]) for k in items)
-    test_titles = {norm_title(it["title"]) for k, it in items.items() if k[0] == "title" and split_of_group[dsu.find("item:" + "|".join(k))] == "test"}
-    stats["cross_kind_title_overlap_train_postings"] = sum(
-        1 for k, it in items.items() if k[0] == "desc" and it["origin"] != "synthetic"
-        and split_of_group[dsu.find("item:" + "|".join(k))] != "test" and norm_title(it["title"]) in test_titles)
+    overlap, _ = title_overlap(rows(out_dir / "train.jsonl"), rows(out_dir / "gold.jsonl"))
     gsizes = sorted((len(v) for v in groups.values()), reverse=True)
     hashes = {p.name: {"rows": sum(1 for _ in p.open(encoding="utf-8")), "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
               for p in sorted(out_dir.glob("*.jsonl"))}
@@ -311,7 +331,8 @@ def main(dataset_dir: str) -> None:
         "ratios": dict(RATIOS),
         "input_manifest_sha256": hashlib.sha256(manifest_in).hexdigest(),
         "input_repo_commit": (d / "meta/repo_commit.txt").read_text().strip(),
-        "gold_labels_treated_as": "human (my decision 2026-12-01; labeller field says claude-fable-5-2)",
+        "reference_labeller": "claude-fable-5-2",
+        "title_overlap": overlap,
         "rows_written": dict(sizes),
         "items_by_split_origin": {f"{s}/{o}": n for (s, o), n in sorted(split_items.items())},
         "groups": {"count": len(gsizes), "largest": gsizes[:5]},
@@ -332,7 +353,8 @@ def main(dataset_dir: str) -> None:
     }
     (out_dir / "BUILD.json").write_text(json.dumps(build, indent=2) + "\n", encoding="utf-8")
     (REPO / "data" / "MANIFEST.json").write_text(json.dumps({"input": {"manifest_sha256": build["input_manifest_sha256"], "repo_commit": build["input_repo_commit"]},
-                                                             "build_version": BUILD_VERSION, "format_version": FORMAT_VERSION, "files": hashes}, indent=2) + "\n", encoding="utf-8")
+                                                             "build_version": BUILD_VERSION, "format_version": FORMAT_VERSION, "files": hashes,
+                                                             "reference_labeller": build["reference_labeller"], "title_overlap": overlap}, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({k: build[k] for k in ("rows_written", "easy_negative_downsampling", "items_by_split_origin", "groups", "stats", "gold_unresolved")}, indent=2))
 
 

@@ -3,6 +3,7 @@
     "manifest_sha256": "1e0d2978955f55476f26bb0a6f90bfb17e2f5797de3582085a069a48285ee6cd",
     "repo_commit": "daf51f7"
   },
+  "reference_labeller": "claude-fable-5-2",
   "build_version": "build-v4",
   "format_version": "fmt-v1",
   "files": {

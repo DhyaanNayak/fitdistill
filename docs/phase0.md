@@ -66,15 +66,16 @@ Zip `fitdistill-dataset-2026-12-01.zip` (sha256 `9ab48f60…b792`, from week-1 r
 no unsafe paths; all 22 files match its `MANIFEST.json`. Extracted to `data/2026-12-01/` (git-ignored).
 
 **My decisions**
-- `gold_fable.jsonl` (1,200 rows, labeller field `claude-fable-5-2`) is treated as the human gold set.
+- `gold_fable.jsonl` (1,200 rows, labeller field `claude-fable-5-2`) provides the Claude reference labels.
 
 **Fixes made here** (`train/build_data.py`, recorded in `data/build/BUILD.json`, deterministic: a rebuild is
 byte-identical)
 - The zip's `splits.jsonl` can't be used: its `item_id` isn't derivable from the shipped files (silver rows are keyed
   by `pair_id = sha1("origin|title|target")[:12]`). The split is re-derived here with the plan's rules.
 - Leakage groups: title items by normalised title; postings by normalised company. Cross-linking them chained
-  everything into one 2,005-item group, so they don't cross-link; the remaining overlap (126 train postings whose
-  title equals a test title item) is counted.
+  everything into one 2,005-item group, so the two kinds remain separate. The initial check counted 126
+  non-synthetic postings in train or validation matching a test title before filtering and downsampling.
+  See the [final split audit](../data/README.md#title-overlap) for the revised method.
 - All gold items' groups → test. Synthetic → train, only `synthetic_kept` rows (16 dropped). Non-gold CRM titles
   split normally (CRM-all-in-test left valid with 4 GTM positives).
 - Stratified group split (stratum = the group's rarest label), 80/10/10 by rows.

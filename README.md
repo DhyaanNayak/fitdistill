@@ -1,85 +1,78 @@
-# FitDistill: do you need an LLM to filter job postings?
+# FitDistill
 
-I filter job postings for two roles (AI Engineer, GTM Engineer) and need visa sponsorship. For each posting two things matter: is the title a fit, and am I eligible to apply? I labelled data with Claude and trained small local models on it (TF-IDF + logistic regression, ModernBERT-base, Qwen3 with LoRA), then scored them against Claude Haiku and Sonnet on 1,200 held-out gold rows.
+Do you need an LLM to filter job postings? I tested two decisions from my own job search. Does the title fit an AI Engineer or go-to-market (GTM) Engineer role? Does the posting suggest I can apply given that I need visa sponsorship?
 
-## Findings
+**ModernBERT took 27.3 ms per row versus 488.2 ms for fine-tuned Qwen3-1.7B** on the same laptop GPU, about an 18× speedup at median latency. Both scored 0.907 F1 on AI fit. On GTM fit, ModernBERT scored 0.914 and Qwen scored 0.822. These scores measure agreement with Claude on 1,200 held-out rows. The confidence intervals overlap and the experiment doesn't establish equivalence.
 
-- A 149M ModernBERT matches the fine-tuned 1.7B Qwen on role fit and is about 18x faster at p50 on one harness (27.3 ms against 488.2 ms; HF transformers, batch 1, not a serving stack).
-- TF-IDF is strong on title fit and weak on eligibility (it answers `unknown` for 71% of postings).
-- Claude's low GTM score was mostly a prompt problem: with my labelling rubric in the prompt, Haiku's GTM-fit F1 goes from 0.329 to 0.785.
-- Seed noise is as large as most gaps between the local models. Two identical rank-32 LoRA runs that differ only in seed give eligibility macro-F1 0.815 and 0.925.
-- The hand-written title rule (R) is beaten on GTM fit by ModernBERT and TF-IDF (non-overlapping CIs) and on AI fit by TF-IDF. Its AI precision is 0.706 (any AI/ML word passes) and its GTM recall is 0.571. R is biased in its favour: the CRM titles were recorded only after the rule passed them, so its true performance is probably lower than shown.
-- The gold labels come from a Claude model (`claude-fable-5-2`), not a human, so every score is agreement with that labeller.
+[Run the CPU demo](#run-the-cpu-demo) · [Read the report](REPORT.md) · [Explore the errors](docs/error-analysis.md)
 
-| System | AI-fit F1 | GTM-fit F1 | Eligibility macro-F1 | p50 ms |
-|---|---|---|---|---|
-| R (hand-written rules, fit only) | 0.827 [0.754, 0.886] | 0.686 [0.542, 0.800] | n/a | 0.03 ‡ |
-| tfidf_lr | 0.938 [0.907, 0.964] | 0.892 [0.808, 0.955] | 0.381 [0.295, 0.540] | 1.6 |
-| modernbert | 0.907 [0.849, 0.951] | 0.914 [0.839, 0.970] | 0.831 [0.697, 0.922] | 27.3 |
-| qwen3-1.7b LoRA r32, seed 0 | 0.907 [0.835, 0.957] | 0.822 [0.722, 0.907] | 0.815 [0.717, 0.976] | 488.2 |
-| qwen3-1.7b LoRA r32, seed 1 | 0.914 [0.849, 0.960] | 0.838 [0.741, 0.921] | 0.925 [0.744, 0.991] | not in harness |
-| qwen3-4b QLoRA r32 (0.444 epoch) | 0.903 [0.834, 0.951] | 0.889 [0.811, 0.950] | 0.688 [0.560, 0.980] | not in harness |
-| claude-haiku (no rubric) | 0.912 [0.874, 0.946] | 0.329 [0.229, 0.431] | 0.590 [0.421, 0.784] | 856.2 † |
-| claude-sonnet (no rubric) | 0.866 [0.822, 0.905] | 0.522 [0.376, 0.667] | 0.811 [0.676, 0.907] | 1428.3 † |
-| claude-haiku-rubric | 0.900 [0.861, 0.934] | 0.785 [0.667, 0.880] | 0.769 [0.678, 0.882] | 891.8 † |
+![GTM-fit F1 against median latency on a log scale. TF-IDF scores 0.892 at 1.6 ms, ModernBERT 0.914 at 27.3 ms and fine-tuned Qwen3-1.7B 0.822 at 488.2 ms.](results/plots/readme/quality_vs_latency.png)
 
-Cells are point estimates with 95% bootstrap CIs that resample leakage groups. I claim a difference only when the CIs do not overlap; most differences between local models do not clear that bar. p50 is warm latency per row. Local rows come from one harness (`eval/latency.py`: HF transformers, batch 1, the same 100 gold rows); seed 1 and the 4B model were not run in it. † API round-trip p50 from each system's own run (concurrency 4), not the same harness. ‡ CPU timing of `title_fits` alone, batch 1. Untrained Qwen3-0.6B and 1.7B, zero-shot and 5-shot, are not in the table: strict parsing gives an invalid-output rate of 1.000 for three of the four, and lenient parsing does not rescue them (REPORT.md has the rows). Full results, caveats and threats to validity are in [`REPORT.md`](REPORT.md); the error analysis is in [`docs/error-analysis.md`](docs/error-analysis.md); the story is in [`docs/blog-post.md`](docs/blog-post.md).
+The [latency benchmark](eval/latency.py) timed warm predictions on the same 100 rows, one at a time. ModernBERT and Qwen used Hugging Face Transformers. The rule (R) measures only the CPU title check. Hollow markers show Claude API round trips from separate runs with four concurrent requests.
 
-![Fit F1 with 95% bootstrap confidence intervals for nine systems, AI fit on the left and GTM fit on the right. On AI fit every system scores 0.83 to 0.94 and the intervals overlap, except that R (0.827) sits below TF-IDF (0.938). On GTM fit the trained local models score 0.822 to 0.914 with overlapping intervals, R scores 0.686, Claude Haiku without the rubric 0.329, Claude Sonnet 0.522 and Claude Haiku with the rubric 0.785.](results/plots/readme/fit_f1.png)
+## What changed my mind
 
-*Fit F1 per system, 95% group-bootstrap CIs. Gold labels come from a Claude model. R is probably biased upward (the CRM titles were pre-filtered by the rule). Untrained Qwen zero-shot and 5-shot systems are left out (invalid outputs).*
+- **A simple model went a long way on titles.** TF-IDF with logistic regression scored 0.938 F1 on AI fit and 0.892 on GTM fit. For eligibility it predicted `unknown` on 71% of the labelled subset and scored 0.381 macro-F1, compared with 0.831 for ModernBERT.
+- **The prompt changed the comparison.** When I gave Claude Haiku the labelling rubric, its GTM-fit F1 rose from 0.329 to 0.785. I didn't run the same comparison for Sonnet.
+- **One training run could change the apparent winner.** Two rank-32 Qwen3-1.7B LoRA runs differing only in seed scored 0.815 and 0.925 eligibility macro-F1. That puts ModernBERT between the two.
 
-![GTM-fit F1 against p50 latency per row on a log axis. R scores 0.686 at 0.03 ms, TF-IDF 0.892 at 1.6 ms, ModernBERT 0.914 at 27.3 ms and the Qwen3-1.7B LoRA 0.822 at 488.2 ms, all measured in one harness. Claude Haiku with the rubric scores 0.785 at 891.8 ms, Sonnet 0.522 at 1,428.3 ms and Haiku without the rubric 0.329 at 856.2 ms, as API round trips.](results/plots/readme/quality_vs_latency.png)
+[Role-fit confidence intervals](results/plots/readme/fit_f1.png) · [Eligibility confidence intervals](results/plots/readme/eligibility.png) · [Full evaluation table](results/eval_table.md)
 
-*GTM-fit F1 against p50 latency. Filled markers: local timings from one harness (HF transformers, batch 1; R is CPU timing of the title rule alone). Hollow markers: Claude API round trips from each system's own run, a different harness. Seed 1 and the 4B model were not run in the harness.*
+## Run the CPU demo
 
-![Eligibility macro-F1 with 95% bootstrap confidence intervals for eight systems. TF-IDF scores 0.381, ModernBERT 0.831, the two identical Qwen3-1.7B LoRA runs 0.815 and 0.925, Qwen3-4B 0.688, Claude Haiku 0.590, Claude Sonnet 0.811 and Claude Haiku with the rubric 0.769. Most intervals overlap.](results/plots/readme/eligibility.png)
-
-*Eligibility macro-F1, 95% group-bootstrap CIs. The two LoRA rows differ only in seed. R has no eligibility score. Gold labels come from a Claude model.*
-
-## Layout
-
-```
-docs/       phase notes, error analysis, blog post
-phase0/     environment setup and smoke tests (WSL2 laptop)
-rules/      hand-written rules baseline (R)
-train/      data build, label format, LoRA training, sweep
-baselines/  TF-IDF + LR, ModernBERT, Claude API systems (write results/preds/<system>.jsonl)
-eval/       gen_preds.py (Qwen systems), run.py (scoring), metrics.py, calibration.py, errors.py, lang.py,
-            threshold.py, latency.py, readme_figures.py (README charts), gpu_queue.sh and gpu_queue_extras.sh (GPU queues that produce the reported predictions)
-tests/      pytest
-results/    JSON, tables and plots; results/preds/ is git-ignored
-data/       git-ignored except README.md and MANIFEST.json
-```
-
-Data collection and silver labelling (Claude Haiku) ran on another machine and are not in this repo. The training files are built from that dataset by `train/build_data.py`.
-
-## Setup (WSL2, one 8 GB GPU)
+From the repository root, use a fresh Python 3.12 virtual environment. These commands need no GPU, API key or private data.
 
 ```bash
-# from Windows
-wsl -d Ubuntu -- bash /mnt/c/SN/fitdistill/phase0/setup_env.sh          # venv in ~/.venvs/fitdistill
-wsl -d Ubuntu -- bash /mnt/c/SN/fitdistill/phase0/run.sh -m pytest tests -q
+python -m pip install ".[test,demo,plots]"
+python -m pytest tests -q
+python -m demo.run
+python eval/readme_figures.py
 ```
 
-`run.sh` runs `python` inside the venv with the arguments you give it. The venv, Hugging Face cache and model outputs (`~/fitdistill-outputs`) live on WSL's native filesystem. The Claude API systems read `ANTHROPIC_API_KEY`, which `phase0/run_api.sh` exports from the git-ignored `.env`.
+The demo trains TF-IDF classifiers on 45 fictional postings and tests them on 15 more. It checks each title against both roles, predicts one of five eligibility classes and prints a Markdown results table.
 
-## Reproducing
+The chart command separately redraws the three figures in [results/plots/readme](results/plots/readme/) from the committed [evaluation summary](results/eval_summary.json) and [timings](results/latency.json). Recomputing the original scores requires private data and predictions.
 
-The dataset, gold set and prediction files are private and git-ignored, so a clone has none of them. With them in place:
+## How I evaluated the models
+
+Claude Haiku supplied training labels. I grouped title records by normalised title and postings by normalised company before splitting, keeping all groups containing evaluation examples out of training. After downsampling easy negatives, 16,407 training rows remained.
+
+The same title can still appear in different company groups or in both a posting and a title record. This may inflate fit scores. The [title overlap audit](data/README.md#title-overlap) needs the private splits to quantify the effect.
+
+I compared [hand-written rules](rules/), [TF-IDF, ModernBERT and Claude](baselines/) and [Qwen3 with LoRA and QLoRA](train/). The [scoring code](eval/metrics.py) resamples whole groups to estimate 95% bootstrap confidence intervals.
+
+| Task | Held-out evidence | Main limitation |
+|---|---|---|
+| Role fit | 1,200 rows across both targets, with 151 AI positives and 42 GTM positives | Most positives came from titles already screened by the hand-written rule, which can inflate its apparent recall. |
+| Eligibility | 200 labelled rows out of 436 full postings | Only five examples each cover UK sponsorship and international sponsorship or relocation. |
+
+The reference labels came from `claude-fable-5-2`. Both labellers belong to the same model family, and I haven't measured agreement with human reviewers. The GTM validation split had just 17 positives, too few to select a reliable threshold for 95% recall. I wouldn't use this filter to discard applications automatically.
+
+For the related problem of checking UK employers against the sponsor register, see [WorkRight](https://github.com/DhyaanNayak/WorkRight).
+
+## Original training workflow
+
+The [dataset notes](data/README.md) describe the private inputs. Collection and initial labelling ran separately. The repository excludes the original rows, trained adapters and per-row predictions.
+
+<details>
+<summary>Training and scoring with the private inputs on WSL2</summary>
+
+I used Ubuntu under WSL2, `uv` and an 8 GB NVIDIA GPU. Run these commands from the repository root inside WSL with the source dataset in place.
 
 ```bash
-# inside WSL, venv active, from the repo root
-python train/build_data.py data/2026-12-01/fitdistill-dataset         # -> data/build/, data/MANIFEST.json
-bash phase0/run.sh train/train_lora.py --run-name r16-lr2e-4 --rank 16 --lr 2e-4 --epochs 1.0   # metrics -> results/train_<run_name>.json
-bash phase0/run.sh train/sweep.py                                          # rank x lr at 0.25 epoch, resumable
-bash eval/gpu_queue.sh && bash eval/gpu_queue_extras.sh               # predictions: GPU, resumable
-make eval                                                             # rescore every system -> results/eval_table.md, results/eval_summary.json
-make test
+bash phase0/setup_env.sh
+source ~/.venvs/fitdistill/bin/activate
+python train/build_data.py data/2026-12-01/fitdistill-dataset
+bash phase0/run.sh train/sweep.py
+bash phase0/run.sh train/train_lora.py --run-name final-r32-lr0.0002 --rank 32 --lr 2e-4 --epochs 1.0
 ```
 
-`make` needs the venv active (`source ~/.venvs/fitdistill/bin/activate`), and `run.sh` cannot start it. From Windows: `wsl -d Ubuntu -- bash -c "source ~/.venvs/fitdistill/bin/activate && make -C /mnt/c/SN/fitdistill eval"`. Claude predictions come from `baselines/claude_api.py`. `make eval` does not generate predictions.
+The [first GPU queue](eval/gpu_queue.sh) uses the rank-32 adapter. The [second queue](eval/gpu_queue_extras.sh) requires additional trained adapters. The [Claude baseline](baselines/claude_api.py) reads `ANTHROPIC_API_KEY` via [phase0/run_api.sh](phase0/run_api.sh) from a local, git-ignored `.env` file.
+
+With the virtual environment active, `make eval` scores existing predictions in `results/preds/` against `data/build/gold.jsonl` and regenerates calibration plots. See the [report](REPORT.md) for run settings and the [project write-up](docs/blog-post.md) for the decisions behind them.
+
+</details>
 
 ## Licence
 
-The code is MIT licensed (see `LICENSE`). The licence covers the code and the result files in this repository only. It does not cover the data: the datasets, gold labels and per-row predictions are private and not shipped (see `data/README.md`).
+The [MIT licence](LICENSE) covers the code and committed results. The private datasets, reference labels and predictions are excluded.

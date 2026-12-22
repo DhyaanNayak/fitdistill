@@ -140,7 +140,7 @@ def main() -> None:
     adapter, load_4bit = None, args.load_4bit
     if args.run_name:
         res = json.loads((REPO / "results" / f"train_{args.run_name}.json").read_text())
-        model_id, revision, adapter = res["model"], res["revision"], Path(res["adapter_dir"])
+        model_id, revision, adapter = res["model"], res["revision"], Path(res["adapter_dir"]).expanduser()
         load_4bit = bool(res["args"].get("load_4bit"))
     else:
         model_id, revision = args.model, PINNED_REVISIONS[args.model]
